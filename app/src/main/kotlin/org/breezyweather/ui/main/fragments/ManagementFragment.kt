@@ -503,6 +503,7 @@ open class ManagementFragment : MainModuleFragment() {
                                         val nowFavorite = !(location.formattedId in favorites)
                                         settings.setLocationFavorite(location.formattedId, nowFavorite)
                                         favorites = settings.favoriteLocationIds
+                                        viewModel.refreshSwipeIndicator()
                                     },
                                     onLongClick = { actionLocation = location }
                                 )
@@ -538,6 +539,7 @@ open class ManagementFragment : MainModuleFragment() {
                                         val nowFavorite = !(location.formattedId in favorites)
                                         settings.setLocationFavorite(location.formattedId, nowFavorite)
                                         favorites = settings.favoriteLocationIds
+                                        viewModel.refreshSwipeIndicator()
                                     },
                                     onLongClick = { actionLocation = location }
                                 )
@@ -860,7 +862,7 @@ open class ManagementFragment : MainModuleFragment() {
         onClick: () -> Unit,
     ) {
         val interactionSource = remember { MutableInteractionSource() }
-        Row(
+        Box(
             modifier = modifier
                 .height(52.dp)
                 .liquidGlass(
@@ -874,23 +876,14 @@ open class ManagementFragment : MainModuleFragment() {
                     interactionSource = interactionSource,
                     indication = null,
                     onClick = onClick,
-                )
-                .padding(horizontal = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.Search,
                 contentDescription = stringResource(R.string.action_search),
                 tint = Color.White.copy(alpha = 0.9f),
                 modifier = Modifier.size(22.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = stringResource(R.string.locations_search_hint),
-                color = Color.White.copy(alpha = 0.85f),
-                fontSize = 15.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }

@@ -60,10 +60,6 @@ class DailyTrendItemView @JvmOverloads constructor(
     private var mMissingDayIconVisibility: Int = GONE
     private var mDayIconDrawable: Drawable? = null
 
-    @IconVisibility
-    private var mMissingNightIconVisibility: Int = GONE
-    private var mNightIconDrawable: Drawable? = null
-
     @ColorInt
     private var mContentColor = 0
 
@@ -74,8 +70,6 @@ class DailyTrendItemView @JvmOverloads constructor(
     private var mDayIconLeft = 0f
     private var mDayIconTop = 0f
     private var mTrendViewTop = 0f
-    private var mNightIconLeft = 0f
-    private var mNightIconTop = 0f
     private val mIconSize: Int
     override var chartTop: Int = 0
         private set
@@ -134,13 +128,6 @@ class DailyTrendItemView @JvmOverloads constructor(
         val marginBottom = context.dpToPx(TrendRecyclerView.ITEM_MARGIN_BOTTOM_DIP.toFloat())
         consumedHeight += marginBottom
 
-        // night icon.
-        if (mNightIconDrawable != null || mMissingNightIconVisibility == INVISIBLE) {
-            mNightIconLeft = (width - mIconSize) / 2f
-            mNightIconTop = height - marginBottom - iconMargin - mIconSize
-            consumedHeight += mIconSize + 2 * iconMargin
-        }
-
         // chartItem item view.
         mChartItem?.measure(
             MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
@@ -183,13 +170,6 @@ class DailyTrendItemView @JvmOverloads constructor(
             canvas.restoreToCount(restoreCount)
         }
 
-        // night icon.
-        mNightIconDrawable?.let {
-            restoreCount = canvas.save()
-            canvas.translate(mNightIconLeft, mNightIconTop)
-            it.draw(canvas)
-            canvas.restoreToCount(restoreCount)
-        }
     }
 
     fun setWeekText(weekText: String?) {
@@ -212,22 +192,6 @@ class DailyTrendItemView @JvmOverloads constructor(
         val nullDrawable = mDayIconDrawable == null
         mDayIconDrawable = d
         mMissingDayIconVisibility = missingIconVisibility
-        if (d != null) {
-            d.setVisible(true, true)
-            d.callback = this
-            d.setBounds(0, 0, mIconSize, mIconSize)
-        }
-        if (nullDrawable != (d == null)) {
-            requestLayout()
-        } else {
-            invalidate()
-        }
-    }
-
-    fun setNightIconDrawable(d: Drawable?, @IconVisibility missingIconVisibility: Int) {
-        val nullDrawable = mNightIconDrawable == null
-        mNightIconDrawable = d
-        mMissingNightIconVisibility = missingIconVisibility
         if (d != null) {
             d.setVisible(true, true)
             d.callback = this

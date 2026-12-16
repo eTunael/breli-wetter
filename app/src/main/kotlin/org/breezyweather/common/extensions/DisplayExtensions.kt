@@ -206,9 +206,13 @@ fun Context.getColorResource(@ColorRes id: Int): androidx.compose.ui.graphics.Co
 @Suppress("DEPRECATION")
 fun Window.setSystemBarStyle(
     lightStatus: Boolean,
-) {
-    var newLightStatus = lightStatus
+) = setSystemBarStyle(lightStatus, lightStatus)
 
+@Suppress("DEPRECATION")
+fun Window.setSystemBarStyle(
+    lightStatus: Boolean,
+    lightNavigation: Boolean,
+) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
         // Use default dark and light platform colors from EdgeToEdge
         val colorSystemBarDark = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
@@ -216,7 +220,7 @@ fun Window.setSystemBarStyle(
 
         statusBarColor = Color.TRANSPARENT
 
-        navigationBarColor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && lightStatus) {
+        navigationBarColor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && lightNavigation) {
             colorSystemBarLight
         } else {
             colorSystemBarDark
@@ -228,8 +232,8 @@ fun Window.setSystemBarStyle(
 
     // Contrary to the documentation FALSE applies a light foreground color and TRUE a dark foreground color
     WindowInsetsControllerCompat(this, decorView).run {
-        isAppearanceLightStatusBars = newLightStatus
-        isAppearanceLightNavigationBars = lightStatus
+        isAppearanceLightStatusBars = lightStatus
+        isAppearanceLightNavigationBars = lightNavigation
     }
 }
 

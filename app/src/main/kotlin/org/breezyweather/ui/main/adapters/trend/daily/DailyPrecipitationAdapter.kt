@@ -112,10 +112,6 @@ class DailyPrecipitationAdapter(
                 activity.getThemeColor(R.attr.colorBodyText)
             )
             mDoubleHistogramView.setHistogramAlphas(1f, 0.5f)
-            dailyItem.setNightIconDrawable(
-                daily.night?.weatherCode?.let { ResourceHelper.getWeatherIcon(mResourceProvider, it, false) },
-                missingIconVisibility = View.INVISIBLE
-            )
             dailyItem.contentDescription = talkBackBuilder.toString()
             dailyItem.setOnClickListener {
                 onItemClicked(activity, location, bindingAdapterPosition, DetailScreen.TAG_PRECIPITATION)

@@ -60,6 +60,7 @@ import org.breezyweather.ui.main.adapters.main.MainAdapter
 import org.breezyweather.ui.main.adapters.main.ViewType
 import org.breezyweather.ui.main.layouts.MainLayoutManager
 import org.breezyweather.ui.main.utils.MainModuleUtils
+import org.breezyweather.ui.main.widgets.ModernWeatherBackgroundView
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
@@ -96,11 +97,8 @@ class HomeFragment : MainModuleFragment() {
 
         initModel()
 
-        // attach weather view.
-        weatherView = ThemeManager
-            .getInstance(requireContext())
-            .weatherThemeDelegate
-            .getWeatherView(requireContext())
+        // attach modern weather background.
+        weatherView = ModernWeatherBackgroundView(requireContext())
         (binding.switchLayout.parent.parent.parent as CoordinatorLayout).addView(
             weatherView as View,
             0,
@@ -128,6 +126,9 @@ class HomeFragment : MainModuleFragment() {
     override fun onResume() {
         super.onResume()
         weatherView.setDrawable(!isHidden)
+        if (::viewModel.isInitialized) {
+            viewModel.refreshSwipeIndicator()
+        }
     }
 
     override fun onPause() {
@@ -145,22 +146,19 @@ class HomeFragment : MainModuleFragment() {
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         weatherView.setDrawable(!hidden)
+        if (!hidden && ::viewModel.isInitialized) {
+            viewModel.refreshSwipeIndicator()
+        }
     }
 
     override fun setSystemBarStyle() {
-        val delegate = ThemeManager
-            .getInstance(requireContext())
-            .weatherThemeDelegate
         val location = if (::viewModel.isInitialized) viewModel.currentLocation.value?.location else null
-        val isLightBackground = location?.let {
-            delegate.isLightBackground(
-                requireContext(),
-                WeatherViewController.getWeatherKind(it),
-                WeatherViewController.isDaylight(it)
-            )
-        } ?: false
-
-        requireActivity().window.setSystemBarStyle(isLightBackground)
+        val lightNavigation = ThemeManager.isLightTheme(requireContext(), location)
+        // The modern background is always dark at the top, so use light status bar icons.
+        requireActivity().window.setSystemBarStyle(
+            lightStatus = false,
+            lightNavigation = lightNavigation
+        )
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -399,11 +397,6 @@ class HomeFragment : MainModuleFragment() {
     private fun updatePreviewSubviews() {
         val location = viewModel.getValidLocation(previewOffset.value)
         val daylight = WeatherViewController.isDaylight(location)
-        val backgroundWeatherKind = if (SettingsManager.getInstance(requireContext()).mainScreenBackgroundEnabled) {
-            WeatherViewController.getWeatherKind(location)
-        } else {
-            WeatherView.WEATHER_KIND_NULL
-        }
 
         location?.weather?.base?.refreshTime?.let {
             binding.refreshTimeHome?.visibility = View.VISIBLE
@@ -412,26 +405,22 @@ class HomeFragment : MainModuleFragment() {
             binding.refreshTimeHome?.visibility = View.GONE
         }
 
-        weatherView.setWeather(backgroundWeatherKind, daylight, requireContext().isDarkMode)
-        val themeColors = ThemeManager
-            .getInstance(requireContext())
-            .weatherThemeDelegate
-            .getThemeColors(
-                requireContext(),
-                WeatherViewController.getWeatherKind(location),
-                daylight
-            )
+        val darkMode = requireContext().isDarkMode
+        val weatherKind = WeatherViewController.getWeatherKind(location)
+        weatherView.setWeather(weatherKind, daylight, darkMode)
+        val topColor = ModernWeatherBackgroundView.topColor(weatherKind, daylight, darkMode)
+        val middleColor = ModernWeatherBackgroundView.middleColor(weatherKind, daylight, darkMode)
         (activity as? MainActivity)?.glassBackdropRegistry?.let { registry ->
             registry.isDarkGlass = !ThemeManager.isLightTheme(requireContext(), daylight)
-            registry.fallbackBackgroundColor = themeColors[0]
+            registry.fallbackBackgroundColor = middleColor
         }
-        binding.refreshLayout.setColorSchemeColors(themeColors[0])
+        binding.refreshLayout.setColorSchemeColors(topColor)
         binding.homeTopScrim.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(
-                ColorUtils.setAlphaComponent(themeColors[0], (0.96 * 255).toInt()),
-                ColorUtils.setAlphaComponent(themeColors[0], (0.72 * 255).toInt()),
-                ColorUtils.setAlphaComponent(themeColors[0], 0)
+                ColorUtils.setAlphaComponent(topColor, (0.96 * 255).toInt()),
+                ColorUtils.setAlphaComponent(topColor, (0.72 * 255).toInt()),
+                ColorUtils.setAlphaComponent(topColor, 0)
             )
         )
     }
@@ -522,6 +511,7 @@ class HomeFragment : MainModuleFragment() {
     private inner class OnScrollListener : RecyclerView.OnScrollListener() {
 
         private var mScrollY = 0
+        private var refreshTimeHidden = false
 
         fun postReset(recyclerView: RecyclerView) {
             recyclerView.post {
@@ -537,6 +527,21 @@ class HomeFragment : MainModuleFragment() {
             mScrollY = recyclerView.computeVerticalScrollOffset()
             weatherView.onScroll(mScrollY)
             adapter?.onScroll()
+            val density = requireContext().resources.displayMetrics.density
+            val threshold = (24 * density).toInt()
+            val scrimAlpha = (mScrollY / (48f * density)).coerceIn(0f, 1f)
+            if (binding.homeTopScrim.alpha != scrimAlpha) {
+                binding.homeTopScrim.alpha = scrimAlpha
+            }
+            val shouldHide = mScrollY > threshold
+            if (shouldHide != refreshTimeHidden) {
+                refreshTimeHidden = shouldHide
+                binding.refreshTimeHome?.animate()?.cancel()
+                binding.refreshTimeHome?.animate()
+                    ?.alpha(if (shouldHide) 0f else 1f)
+                    ?.setDuration(180)
+                    ?.start()
+            }
         }
     }
 

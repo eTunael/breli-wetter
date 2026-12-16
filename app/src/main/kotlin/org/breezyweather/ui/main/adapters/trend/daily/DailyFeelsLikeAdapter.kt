@@ -162,10 +162,6 @@ class DailyFeelsLikeAdapter(
                 activity.getThemeColor(R.attr.colorPrecipitationProbability)
             )
             mPolylineAndHistogramView.setHistogramAlpha(if (lightTheme) 0.2f else 0.5f)
-            dailyItem.setNightIconDrawable(
-                daily.night?.weatherCode?.let { ResourceHelper.getWeatherIcon(mResourceProvider, it, false) },
-                missingIconVisibility = View.INVISIBLE
-            )
             dailyItem.contentDescription = talkBackBuilder.toString()
             dailyItem.setOnClickListener {
                 onItemClicked(activity, location, bindingAdapterPosition, DetailScreen.TAG_FEELS_LIKE)

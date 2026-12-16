@@ -124,12 +124,6 @@ class DailyWindAdapter(
                     .append(activity.getString(R.string.colon_separator))
                     .append(daily.night!!.wind!!.getContentDescription(activity, withGusts = true))
             }
-            val nightIcon = daily.night?.wind?.drawableArrow?.let {
-                AppCompatResources.getDrawable(activity, it)
-            }
-            nightIcon?.colorFilter = PorterDuffColorFilter(nightWindColor, PorterDuff.Mode.SRC_ATOP)
-            dailyItem.setNightIconDrawable(nightIcon, missingIconVisibility = View.INVISIBLE)
-
             dailyItem.contentDescription = talkBackBuilder.toString()
             dailyItem.setOnClickListener {
                 onItemClicked(activity, location, bindingAdapterPosition, DetailScreen.TAG_WIND)

@@ -135,10 +135,7 @@ class MainActivityViewModel @Inject constructor(
             postUpdate(validList)
 
             _loading.value = false
-            _indicator.value = Indicator(
-                total = validList.size,
-                index = validList.indexOfFirst { it.formattedId == id }
-            )
+            _indicator.value = indicatorFor(validList, id)
 
             locationPermissionsRequest.value = null
             snackbarError.setValue(emptyList())
@@ -227,8 +224,6 @@ class MainActivityViewModel @Inject constructor(
 
         index = index ?: 0
 
-        _indicator.value = Indicator(total = newValid.size, index = index)
-
         // check difference in valid locations.
         if (newValid.isNotEmpty()) {
             val diffInValidLocations = validLocationList.value != newValid
@@ -243,9 +238,11 @@ class MainActivityViewModel @Inject constructor(
                 // update current location.
                 setCurrentLocation(newValid[index])
             }
+            _indicator.value = indicatorFor(newValid, newValid[index].formattedId)
         } else {
             setCurrentLocation(null)
             _validLocationList.value = newValid
+            _indicator.value = indicatorFor(emptyList(), null)
         }
     }
 
@@ -473,10 +470,7 @@ class MainActivityViewModel @Inject constructor(
                 if (index >= 0) {
                     setCurrentLocation(locationList[index])
 
-                    _indicator.value = Indicator(
-                        total = locationList.size,
-                        index = index
-                    )
+                    _indicator.value = indicatorFor(locationList, formattedId)
                 }
             }
         }
@@ -486,26 +480,24 @@ class MainActivityViewModel @Inject constructor(
     fun offsetLocation(offset: Int): Boolean {
         cancelRequest()
 
+        val swipeLocations = homeSwipeLocations()
+        if (swipeLocations.isEmpty()) return false
+
         val oldFormattedId = currentLocation.value?.location?.formattedId ?: ""
 
-        // ensure current index.
-        var index = 0
-        validLocationList.value.let {
-            for (i in it.indices) {
-                if (it[i].formattedId == currentLocation.value?.location?.formattedId) {
-                    index = i
-                    break
-                }
-            }
+        val currentIndex = swipeLocations.indexOfFirst {
+            it.formattedId == oldFormattedId
+        }
+        val index = if (currentIndex < 0) {
+            if (offset >= 0) 0 else swipeLocations.lastIndex
+        } else {
+            (currentIndex + offset + swipeLocations.size) % swipeLocations.size
         }
 
-        // update index.
-        index = (index + offset + (validLocationList.value.size)) % (validLocationList.value.size)
-
         // update location.
-        setCurrentLocation(validLocationList.value[index])
+        setCurrentLocation(swipeLocations[index])
 
-        _indicator.value = Indicator(total = validLocationList.value.size, index = index)
+        _indicator.value = Indicator(total = swipeLocations.size, index = index)
 
         return currentLocation.value?.location?.formattedId != oldFormattedId
     }
@@ -647,24 +639,44 @@ class MainActivityViewModel @Inject constructor(
     }
 
     // MARK: - getter.
+
+    /**
+     * Locations reachable by swiping on the home screen: all favorites plus the
+     * current position location (if configured).
+     */
+    private fun swipeLocationsFrom(list: List<Location>): List<Location> {
+        val favorites = SettingsManager.getInstance(getApplication()).favoriteLocationIds
+        val swipe = list.filter { it.isCurrentPosition || it.formattedId in favorites }
+        return swipe.ifEmpty { list }
+    }
+
+    fun homeSwipeLocations(): List<Location> = swipeLocationsFrom(validLocationList.value)
+
+    private fun indicatorFor(list: List<Location>, currentId: String?): Indicator {
+        val swipe = swipeLocationsFrom(list)
+        if (swipe.isEmpty()) return Indicator(total = 0, index = 0)
+        val index = swipe.indexOfFirst { it.formattedId == currentId }.coerceAtLeast(0)
+        return Indicator(total = swipe.size, index = index)
+    }
+
+    fun refreshSwipeIndicator() {
+        _indicator.value = indicatorFor(
+            validLocationList.value,
+            currentLocation.value?.location?.formattedId
+        )
+    }
+
     fun getValidLocation(offset: Int?): Location? {
         if (offset == null) return null
-        // ensure current index.
-        var index: Int? = null
-        validLocationList.value.let {
-            for (i in it.indices) {
-                if (it[i].formattedId == currentLocation.value?.location?.formattedId) {
-                    index = i
-                    break
-                }
-            }
+        if (offset == 0) return currentLocation.value?.location
+        val swipeLocations = homeSwipeLocations()
+        if (swipeLocations.isEmpty()) return currentLocation.value?.location
+        val currentId = currentLocation.value?.location?.formattedId
+        val currentIndex = swipeLocations.indexOfFirst { it.formattedId == currentId }
+        if (currentIndex < 0) {
+            return if (offset > 0) swipeLocations.first() else swipeLocations.last()
         }
-
-        return index?.let {
-            return validLocationList.value.getOrNull(
-                (it + offset + validLocationList.value.size) % validLocationList.value.size
-            )
-        }
+        return swipeLocations[(currentIndex + offset + swipeLocations.size) % swipeLocations.size]
     }
 
     // impl.

@@ -23,6 +23,7 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
@@ -43,7 +44,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_header, parent, false)
 ) {
-    private val locationLabel: TextView = itemView.findViewById(R.id.container_main_header_location_label)
+    private val locationPin: ImageView = itemView.findViewById(R.id.container_main_header_location_pin)
     private val locationName: TextView = itemView.findViewById(R.id.container_main_header_location_name)
     private val mTemperatureContainer: RelativeLayout = itemView.findViewById(R.id.container_main_header_temperature)
     private val mTemperature: NumberAnimTextView = itemView.findViewById(R.id.container_main_header_temperature_value)
@@ -63,20 +64,10 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
     ) {
         super.onBindView(context, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
-        val headerLabel = if (location.isCurrentPosition) {
-            context.getString(R.string.home_header_current_location_label)
-        } else {
-            location.country.takeIf { it.isNotEmpty() }?.uppercase(context.currentLocale) ?: ""
-        }
-        if (headerLabel.isNotEmpty()) {
-            locationLabel.visibility = View.VISIBLE
-            locationLabel.text = headerLabel
-        } else {
-            locationLabel.visibility = View.GONE
-        }
         val place = location.getPlace(context)
         locationName.text = place
         locationName.visibility = if (place.isNotEmpty()) View.VISIBLE else View.GONE
+        locationPin.visibility = if (location.isCurrentPosition && place.isNotEmpty()) View.VISIBLE else View.GONE
 
         val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
         location.weather?.current?.let { current ->
