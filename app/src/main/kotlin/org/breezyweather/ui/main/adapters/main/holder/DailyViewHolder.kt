@@ -17,11 +17,14 @@
 package org.breezyweather.ui.main.adapters.main.holder
 
 import android.annotation.SuppressLint
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.children
 import breezyweather.domain.location.model.Location
 import com.google.android.material.button.MaterialButton
@@ -34,7 +37,6 @@ import org.breezyweather.ui.common.adapters.ButtonAdapter
 import org.breezyweather.ui.common.widgets.trend.TrendLayoutManager
 import org.breezyweather.ui.common.widgets.trend.TrendRecyclerView
 import org.breezyweather.ui.main.adapters.trend.DailyTrendAdapter
-import org.breezyweather.ui.main.widgets.TrendRecyclerViewScrollBar
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 
@@ -44,11 +46,10 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     private val subtitle: TextView = itemView.findViewById(R.id.daily_block_subtitle)
     private val buttonGroup: MaterialButtonGroup = itemView.findViewById(R.id.daily_block_button_group)
     private val trendRecyclerView: TrendRecyclerView = itemView.findViewById(R.id.daily_block_trendRecyclerView)
-    private val scrollBar = TrendRecyclerViewScrollBar()
 
     init {
         trendRecyclerView.setHasFixedSize(true)
-        trendRecyclerView.addItemDecoration(scrollBar)
+        buttonGroup.setBackgroundColor(Color.TRANSPARENT)
     }
 
     @SuppressLint("NotifyDataSetChanged")
@@ -110,6 +111,12 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                 .filter { it is MaterialButton && it.tag == MaterialButtonGroup.OVERFLOW_BUTTON_TAG }
                 .forEach {
                     it.contentDescription = context.getString(R.string.action_more)
+                    (it as MaterialButton).apply {
+                        backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+                        iconTint = ColorStateList.valueOf(
+                            context.getThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
+                        )
+                    }
                 }
             buttonList.forEachIndexed { index, button ->
                 buttonGroup.addView(
@@ -121,6 +128,26 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
                         text = button.name
                         isCheckable = true
                         isChecked = index == trendAdapter.selectedIndex
+                        backgroundTintList = ColorStateList(
+                            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                            intArrayOf(
+                                ColorUtils.setAlphaComponent(
+                                    context.getThemeColor(androidx.appcompat.R.attr.colorPrimary),
+                                    (0.20 * 255).toInt()
+                                ),
+                                Color.TRANSPARENT
+                            )
+                        )
+                        setTextColor(
+                            ColorStateList(
+                                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                                intArrayOf(
+                                    context.getThemeColor(androidx.appcompat.R.attr.colorPrimary),
+                                    context.getThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
+                                )
+                            )
+                        )
+                        strokeWidth = 0
                         setOnClickListener {
                             trendAdapter.selectedIndex = index
                             setSelectedTab(button.name)
@@ -156,6 +183,5 @@ class DailyViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
         weather.todayIndex?.let { todayIndex ->
             trendRecyclerView.scrollToPosition(todayIndex)
         }
-        scrollBar.resetColor(activity)
     }
 }

@@ -49,6 +49,7 @@ import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.settings.compose.AppearanceSettingsScreen
 import org.breezyweather.ui.settings.compose.BackgroundSettingsScreen
 import org.breezyweather.ui.settings.compose.DebugSettingsScreen
+import org.breezyweather.ui.settings.compose.LiquidGlassSettingsScreen
 import org.breezyweather.ui.settings.compose.LocationSettingsScreen
 import org.breezyweather.ui.settings.compose.MainScreenSettingsScreen
 import org.breezyweather.ui.settings.compose.ModulesSettingsScreen
@@ -228,6 +229,12 @@ class SettingsActivity : BreezyActivity() {
                     onNavigateTo = { navController.navigate(it) },
                     onNavigateBack = { onBack() },
                     darkMode = remember { darkModeState }.value
+                )
+            }
+            composable(SettingsScreenRouter.LiquidGlass.route) {
+                LiquidGlassSettingsScreen(
+                    context = this@SettingsActivity,
+                    onNavigateBack = { onBack() },
                 )
             }
             composable(SettingsScreenRouter.Unit.route) {

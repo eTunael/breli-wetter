@@ -27,14 +27,12 @@ import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import breezyweather.domain.location.model.Location
-import org.breezyweather.BreezyWeather
 import org.breezyweather.R
 import org.breezyweather.common.extensions.currentLocale
 import org.breezyweather.common.extensions.formatMeasure
+import org.breezyweather.domain.location.model.getPlace
 import org.breezyweather.domain.settings.SettingsManager
-import org.breezyweather.domain.weather.model.getTemperatureRangeSummary
 import org.breezyweather.ui.common.widgets.NumberAnimTextView
-import org.breezyweather.ui.main.widgets.TextRelativeClock
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 import org.breezyweather.unit.formatting.UnitWidth
 import org.breezyweather.unit.formatting.format
@@ -45,13 +43,12 @@ import kotlin.time.Duration.Companion.milliseconds
 class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_header, parent, false)
 ) {
-    private val timezoneText: TextView = itemView.findViewById(R.id.container_main_header_timezone)
-    private val refreshTimeText: TextRelativeClock = itemView.findViewById(R.id.refreshTimeText)
+    private val locationLabel: TextView = itemView.findViewById(R.id.container_main_header_location_label)
+    private val locationName: TextView = itemView.findViewById(R.id.container_main_header_location_name)
     private val mTemperatureContainer: RelativeLayout = itemView.findViewById(R.id.container_main_header_temperature)
     private val mTemperature: NumberAnimTextView = itemView.findViewById(R.id.container_main_header_temperature_value)
     private val mTemperatureUnitView: TextView = itemView.findViewById(R.id.container_main_header_temperature_unit)
     private val mWeatherText: TextView = itemView.findViewById(R.id.container_main_header_weather_condition_description)
-    private val mFeelsLike: TextView = itemView.findViewById(R.id.container_main_header_feels_like)
     private val mTemperatureRange: TextView = itemView.findViewById(R.id.container_main_header_temperature_range)
     private var mTemperatureFrom = 0
     private var mTemperatureTo = 0
@@ -66,19 +63,20 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
     ) {
         super.onBindView(context, location, provider, listAnimationEnabled, itemAnimationEnabled)
 
-        if (BreezyWeather.instance.debugMode) {
-            timezoneText.visibility = View.VISIBLE
-            timezoneText.text = arrayOf(location.countryCode, location.timeZone.id).joinToString(
-                context.getString(R.string.dot_separator)
-            )
+        val headerLabel = if (location.isCurrentPosition) {
+            context.getString(R.string.home_header_current_location_label)
+        } else {
+            location.country.takeIf { it.isNotEmpty() }?.uppercase(context.currentLocale) ?: ""
         }
-
-        location.weather?.base?.refreshTime?.let {
-            refreshTimeText.visibility = View.VISIBLE
-            refreshTimeText.setDate(it)
-        } ?: run {
-            refreshTimeText.visibility = View.GONE
+        if (headerLabel.isNotEmpty()) {
+            locationLabel.visibility = View.VISIBLE
+            locationLabel.text = headerLabel
+        } else {
+            locationLabel.visibility = View.GONE
         }
+        val place = location.getPlace(context)
+        locationName.text = place
+        locationName.visibility = if (place.isNotEmpty()) View.VISIBLE else View.GONE
 
         val temperatureUnit = SettingsManager.getInstance(context).getTemperatureUnit(context)
         location.weather?.current?.let { current ->
@@ -102,44 +100,37 @@ class HeaderViewHolder(parent: ViewGroup) : AbstractMainViewHolder(
                     .coerceAtLeast(1000.0) // at least 1 second
                     .coerceAtMost(2000.0) // no longer than 2 seconds
                     .milliseconds
-                mTemperatureUnitView.text = temperatureUnit.getNominativeUnit(context)
+                mTemperatureUnitView.text = "°"
             } ?: run {
                 mTemperatureContainer.visibility = View.GONE
             }
-            current.temperature?.feelsLikeTemperature?.let { feelsLike ->
-                if (current.temperature!!.temperature?.toDouble(temperatureUnit)?.roundToInt() !=
-                    feelsLike.toDouble(temperatureUnit).roundToInt()
-                ) {
-                    mFeelsLike.visibility = View.VISIBLE
-                    mFeelsLike.text = context.getString(
-                        R.string.temperature_feels_like_with_unit,
-                        feelsLike.formatMeasure(
-                            context,
-                            temperatureUnit,
-                            valueWidth = UnitWidth.NARROW,
-                            unitWidth = UnitWidth.NARROW
-                        )
-                    )
-                    mFeelsLike.contentDescription = context.getString(R.string.temperature_feels_like) +
-                        context.getString(R.string.colon_separator) +
-                        feelsLike.formatMeasure(
-                            context,
-                            temperatureUnit,
-                            unitWidth = UnitWidth.LONG
-                        )
-                } else {
-                    mFeelsLike.visibility = View.GONE
-                }
-            } ?: run {
-                mFeelsLike.visibility = View.GONE
-            }
+        } ?: run {
+            mTemperatureContainer.visibility = View.GONE
+            mWeatherText.visibility = View.GONE
         }
 
-        location.weather!!.getTemperatureRangeSummary(context, location, temperatureUnit)?.let {
+        val high = location.weather?.today?.day?.temperature?.temperature
+        val low = location.weather?.today?.night?.temperature?.temperature
+        if (high != null || low != null) {
+            val highText = high?.formatMeasure(
+                context,
+                temperatureUnit,
+                valueWidth = UnitWidth.NARROW,
+                unitWidth = UnitWidth.NARROW
+            )
+            val lowText = low?.formatMeasure(
+                context,
+                temperatureUnit,
+                valueWidth = UnitWidth.NARROW,
+                unitWidth = UnitWidth.NARROW
+            )
+            val rangeText = listOfNotNull(
+                highText?.let { "H:$it" },
+                lowText?.let { "L:$it" }
+            ).joinToString("  ")
             mTemperatureRange.visibility = View.VISIBLE
-            mTemperatureRange.text = it.first
-            mTemperatureRange.contentDescription = it.second
-        } ?: run {
+            mTemperatureRange.text = rangeText
+        } else {
             mTemperatureRange.visibility = View.GONE
         }
     }

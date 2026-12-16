@@ -87,6 +87,15 @@ class Snackbar private constructor(
         }
     }
 
+    private var mExtraBottomMarginPx: Int = 0
+    private var mExtraHorizontalMarginPx: Int = 0
+
+    fun setMargins(bottomOffsetPx: Int = 0, horizontalMarginPx: Int = 0): Snackbar {
+        mExtraBottomMarginPx = bottomOffsetPx.coerceAtLeast(0)
+        mExtraHorizontalMarginPx = horizontalMarginPx.coerceAtLeast(0)
+        return this
+    }
+
     private val mManagerCallback: SnackbarManager.Callback = object : SnackbarManager.Callback {
         override fun show() {
             sHandler.sendMessage(sHandler.obtainMessage(MSG_SHOW, this@Snackbar))
@@ -216,6 +225,12 @@ class Snackbar private constructor(
                         }
                     }
                 }
+            }
+            val marginLp = mView.layoutParams
+            if (marginLp is ViewGroup.MarginLayoutParams) {
+                marginLp.bottomMargin += mExtraBottomMarginPx
+                marginLp.leftMargin += mExtraHorizontalMarginPx
+                marginLp.rightMargin += mExtraHorizontalMarginPx
             }
             mParent.addView(mView)
         }

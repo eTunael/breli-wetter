@@ -80,6 +80,16 @@ fun RootSettingsView(
                 }
             }
             smallSeparatorItem()
+            clickablePreferenceItem(R.string.settings_liquid_glass) { id ->
+                PreferenceViewWithCard(
+                    titleId = id,
+                    iconId = R.drawable.ic_palette,
+                    summaryId = R.string.settings_liquid_glass_summary,
+                ) {
+                    onNavigateTo(SettingsScreenRouter.LiquidGlass.route)
+                }
+            }
+            smallSeparatorItem()
             clickablePreferenceItem(R.string.settings_main) { id ->
                 PreferenceViewWithCard(
                     titleId = id,

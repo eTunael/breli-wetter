@@ -24,6 +24,7 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -49,6 +50,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.IntentCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
@@ -83,6 +86,7 @@ import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.LogHelper
 import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.databinding.ActivityMainBinding
+import org.breezyweather.domain.settings.GlassSettingsChangedMessage
 import org.breezyweather.domain.settings.SettingsChangedMessage
 import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.common.composables.AlertDialogConfirmOnly
@@ -95,6 +99,8 @@ import org.breezyweather.ui.main.fragments.PushedManagementFragment
 import org.breezyweather.ui.search.SearchActivity
 import org.breezyweather.ui.theme.ThemeManager
 import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
+import org.breezyweather.ui.theme.glass.GlassBackdropRegistry
+import org.breezyweather.domain.settings.SettingsManager
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -116,6 +122,10 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
     val dialogPerLocationSettingsOpen = _dialogPerLocationSettingsOpen.asStateFlow()
     private val _isLocationBasedLightTheme: MutableStateFlow<Boolean?> = MutableStateFlow(null)
     val isLocationBasedLightTheme = _isLocationBasedLightTheme.asStateFlow()
+
+    val glassBackdropRegistry = GlassBackdropRegistry()
+    private val _navGlassConfig = MutableStateFlow<org.breezyweather.ui.theme.glass.GlassStyleConfig?>(null)
+    private val _selectedTab = MutableStateFlow(BreliNavTab.HOME)
 
     companion object {
         const val SEARCH_ACTIVITY = 4
@@ -238,11 +248,21 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
 
         initModel(savedInstanceState == null)
         initView()
+        initBottomNavBar()
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (isOrWillManagementFragmentVisible) {
+                    setManagementFragmentVisibility(false)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
 
         if (viewModel.validLocationList.value.isEmpty()) {
             setManagementFragmentVisibility(true)
-        } else if (viewModel.validLocationList.value.size == 1 && isLandscape && isDrawerLayoutVisible) {
-            setManagementFragmentVisibility(false)
         }
 
         consumeIntentAction(intent)
@@ -250,13 +270,25 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         EventBus.instance
             .with(Location::class.java)
             .observeForever(backgroundUpdateObserver) // Only comes from WeatherUpdateJob
+        supportFragmentManager.addOnBackStackChangedListener {
+            val managementVisible = isOrWillManagementFragmentVisible
+            _selectedTab.value = if (managementVisible) BreliNavTab.LOCATIONS else BreliNavTab.HOME
+            updateSystemBarStyle()
+        }
+
         EventBus.instance.with(SettingsChangedMessage::class.java).observe(this) {
             // Force refresh but with latest location used
             viewModel.init(viewModel.currentLocation.value?.location?.formattedId)
+            _navGlassConfig.value = SettingsManager.getInstance(this).navGlassConfig
 
             findHomeFragment()?.updateViews()
 
             viewModel.refreshBackgroundViews(viewModel.validLocationList.value)
+        }
+        EventBus.instance.with(GlassSettingsChangedMessage::class.java).observe(this) {
+            _navGlassConfig.value = SettingsManager.getInstance(this).navGlassConfig
+            findHomeFragment()?.notifyGlassSettingsChanged()
+            findManagementFragment()?.notifyGlassSettingsChanged()
         }
     }
 
@@ -316,17 +348,24 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
 
     override val snackbarContainer: SnackbarContainer
         get() {
-            if (binding.drawerLayout != null) {
-                return super.snackbarContainer
-            }
-
             val f = if (isManagementFragmentVisible) {
                 findManagementFragment()
             } else {
                 findHomeFragment()
             }
 
-            return f?.snackbarContainer ?: super.snackbarContainer
+            val base = f?.snackbarContainer ?: super.snackbarContainer
+            val density = resources.displayMetrics.density
+            val navInset = ViewCompat.getRootWindowInsets(binding.root)
+                ?.getInsets(WindowInsetsCompat.Type.navigationBars())
+                ?.bottom ?: 0
+            return SnackbarContainer(
+                owner = base.owner,
+                container = base.container,
+                cardStyle = base.cardStyle,
+                bottomOffsetPx = (92f * density).toInt() + navInset,
+                horizontalMarginPx = (24f * density).toInt()
+            )
         }
 
     // init.
@@ -418,7 +457,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
                 ) {
                     // Inefficient workaround to apply the correct theme while taking the location-based theme setting
                     // into account. TODO: replace with a central solution which can be used in all composables
-                    _isLocationBasedLightTheme.value = if (isDrawerLayoutVisible || !isManagementFragmentVisible) {
+                    _isLocationBasedLightTheme.value = if (!isManagementFragmentVisible) {
                         viewModel.currentLocation.value?.daylight
                     } else {
                         null
@@ -449,6 +488,43 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
                 !ThemeManager.isLightTheme(this, isLightTheme.value)
             ) {
                 RefreshErrorDetails()
+            }
+        }
+    }
+
+    private fun initBottomNavBar() {
+        val settings = SettingsManager.getInstance(this)
+        _navGlassConfig.value = settings.navGlassConfig
+        binding.bottomNavBar.setContent {
+            val validLocation = viewModel.currentLocation.collectAsState()
+            val navConfig = _navGlassConfig.collectAsState().value ?: settings.navGlassConfig
+            val selectedTab = _selectedTab.collectAsState()
+            val isLightBg = ThemeManager.isLightTheme(this, validLocation.value?.daylight)
+
+            BreezyWeatherTheme(!isLightBg) {
+                BreliBottomNavBar(
+                    registry = glassBackdropRegistry,
+                    config = navConfig,
+                    isDark = !isLightBg,
+                    selectedTab = selectedTab.value,
+                    onSelectTab = { tab ->
+                        when (tab) {
+                            BreliNavTab.HOME -> {
+                                if (isOrWillManagementFragmentVisible) {
+                                    setManagementFragmentVisibility(false)
+                                } else {
+                                    findHomeFragment()?.scrollToTop()
+                                }
+                            }
+                            BreliNavTab.LOCATIONS -> {
+                                setManagementFragmentVisibility(true)
+                            }
+                            BreliNavTab.SETTINGS -> {
+                                IntentHelper.startSettingsActivity(this@MainActivity)
+                            }
+                        }
+                    },
+                )
             }
         }
     }
@@ -789,11 +865,6 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
     }
 
     private fun updateSystemBarStyle() {
-        if (binding.drawerLayout != null) {
-            findHomeFragment()?.setSystemBarStyle()
-            return
-        }
-
         if (isOrWillManagementFragmentVisible) {
             findManagementFragment()?.setSystemBarStyle()
         } else {
@@ -812,24 +883,13 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
     }
 
     private val isOrWillManagementFragmentVisible: Boolean
-        get() = binding.drawerLayout?.isUnfold
-            ?: findManagementFragment()?.let { !it.isRemoving }
-            ?: false
+        get() = findManagementFragment()?.let { !it.isRemoving } ?: false
 
     val isManagementFragmentVisible: Boolean
-        get() = binding.drawerLayout?.isUnfold
-            ?: findManagementFragment()?.isVisible
-            ?: false
-
-    val isDrawerLayoutVisible: Boolean
-        get() = binding.drawerLayout?.isVisible ?: false
+        get() = findManagementFragment()?.isVisible ?: false
 
     fun setManagementFragmentVisibility(visible: Boolean) {
-        val drawerLayout = binding.drawerLayout
-        if (drawerLayout != null) {
-            drawerLayout.isUnfold = visible
-            return
-        }
+        _selectedTab.value = if (visible) BreliNavTab.LOCATIONS else BreliNavTab.HOME
         if (visible == isOrWillManagementFragmentVisible) return
         if (!visible) {
             supportFragmentManager.popBackStack()
@@ -839,10 +899,12 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         val transaction = supportFragmentManager
             .beginTransaction()
             .setCustomAnimations(
-                if (isRtl) R.anim.slide_in_right else R.anim.slide_in_left,
-                if (isRtl) R.anim.slide_out_left else R.anim.slide_out_right,
+                // Orte sits to the right of Home in the bottom nav: slide in from the right
                 if (isRtl) R.anim.slide_in_left else R.anim.slide_in_right,
-                if (isRtl) R.anim.slide_out_right else R.anim.slide_out_left
+                if (isRtl) R.anim.slide_out_right else R.anim.slide_out_left,
+                // Returning to Home: Home comes back from the left
+                if (isRtl) R.anim.slide_in_right else R.anim.slide_in_left,
+                if (isRtl) R.anim.slide_out_left else R.anim.slide_out_right
             )
             .add(
                 R.id.fragment,
@@ -859,19 +921,12 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
     }
 
     private fun findHomeFragment(): HomeFragment? {
-        return if (binding.drawerLayout == null) {
-            supportFragmentManager.findFragmentByTag(TAG_FRAGMENT_HOME) as HomeFragment?
-        } else {
-            supportFragmentManager.findFragmentById(R.id.fragment_home) as HomeFragment?
-        }
+        return supportFragmentManager.findFragmentByTag(TAG_FRAGMENT_HOME) as HomeFragment?
+            ?: supportFragmentManager.findFragmentById(R.id.fragment) as? HomeFragment
     }
 
     private fun findManagementFragment(): ManagementFragment? {
-        return if (binding.drawerLayout == null) {
-            supportFragmentManager.findFragmentByTag(TAG_FRAGMENT_MANAGEMENT) as ManagementFragment?
-        } else {
-            supportFragmentManager.findFragmentById(R.id.fragment_drawer) as ManagementFragment?
-        }
+        return supportFragmentManager.findFragmentByTag(TAG_FRAGMENT_MANAGEMENT) as ManagementFragment?
     }
 
     // interface.

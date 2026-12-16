@@ -55,9 +55,5 @@
         <attr name="tintColorEnd" format="color" />
     </declare-styleable>
 
-    <!-- Drawer layout. -->
-    <declare-styleable name="DrawerLayout">
-        <attr name="unfold" format="boolean" />
-    </declare-styleable>
 
 </resources>

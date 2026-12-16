@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- App -->
-    <string name="app_name">Weather</string>
-    <string name="breezy_weather" translatable="false">Breezy Weather</string>
+    <string name="app_name">Breli Wetter</string>
+    <string name="breezy_weather" translatable="false">Breli Wetter</string>
     <string name="forecast">Forecast</string>
     <string name="daily_forecast">Daily forecast</string>
     <string name="hourly_forecast">Hourly forecast</string>
@@ -932,7 +932,7 @@
     <!-- %s is a link -->
     <string name="about_open_link_message">Open %s?</string>
     <!-- Content provider -->
-    <string name="content_provider_permission_label">Read Breezy Weather data</string>
+    <string name="content_provider_permission_label">Read Breli Wetter data</string>
     <string name="content_provider_permission_description">get weather information from Breezy Weather, including the coordinates of your locations, such as your current location if you added it</string>
     <!-- Weather condition text -->
     <!-- Check https://unterm.un.org/unterm2/en/ -->
@@ -1338,4 +1338,32 @@
     <string name="knmi_weather_text_hail_with_sun" translatable="false">Hail with some sun</string>
     <string name="knmi_weather_text_slippery_due_to_sleet" translatable="false">Slipperiness due to sleet</string>
     <string name="knmi_weather_text_fog" translatable="false">@string/common_weather_text_fog</string>
+    <string name="settings_liquid_glass">Liquid Glass</string>
+    <string name="settings_liquid_glass_summary">Blur, readability and refraction for navigation bar and cards</string>
+    <string name="settings_liquid_glass_section_nav">Navigation Bar</string>
+    <string name="settings_liquid_glass_section_cards">Weather Cards</string>
+    <string name="settings_liquid_glass_blur">Blur</string>
+    <string name="settings_liquid_glass_blur_summary">How strongly the background behind the glass is blurred</string>
+    <string name="settings_liquid_glass_readability">Readability</string>
+    <string name="settings_liquid_glass_readability_summary">Lightens or darkens the background behind the glass so text and icons stay clear</string>
+    <string name="settings_liquid_glass_refraction">Refraction</string>
+    <string name="settings_liquid_glass_refraction_summary">Bends the background behind the glass edges like a lens</string>
+    <string name="settings_liquid_glass_opacity">Opacity</string>
+    <string name="settings_liquid_glass_opacity_summary">Lower values show more of the background behind the glass</string>
+    <string name="settings_liquid_glass_shine">Shine</string>
+    <string name="settings_liquid_glass_shine_summary">Light catches the edge of the glass with a soft top glow</string>
+    <string name="home_header_current_location_label">MY LOCATION</string>
+    <string name="locations_search_hint">Search for a city or airport</string>
+    <string name="locations_favorites">Favorites</string>
+    <string name="locations_recent">Recent locations</string>
+    <string name="locations_favorites_empty">Tap the star on a location to add it to your favorites.</string>
+    <string name="locations_empty">No locations yet</string>
+    <string name="locations_empty_hint">Search for a city or use your current location.</string>
+    <string name="locations_remove">Remove location</string>
+    <string name="locations_favorite_add">Add to favorites</string>
+    <string name="locations_favorite_remove">Remove from favorites</string>
+    <string name="settings_liquid_glass_grain">Grain</string>
+    <string name="settings_liquid_glass_grain_summary">Fine grainy texture on the glass surface</string>
+    <string name="settings_liquid_glass_rounded_ends">Rounded ends</string>
+    <string name="settings_liquid_glass_rounded_ends_summary">Capsule shape with fully rounded ends</string>
 </resources>

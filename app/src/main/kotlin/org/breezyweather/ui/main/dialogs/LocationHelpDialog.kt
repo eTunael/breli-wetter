@@ -53,7 +53,7 @@ object LocationHelpDialog {
         val composeView = view.findViewById<ComposeView>(R.id.location_help_dialog)
         val dialogOpenState = mutableStateOf(true)
         val isDaylight = if (activity is MainActivity &&
-            (!activity.isManagementFragmentVisible || activity.isDrawerLayoutVisible)
+            !activity.isManagementFragmentVisible
         ) { // only use the location-based daylight setting when the home fragment is visible
             activity.isDaylight
         } else {

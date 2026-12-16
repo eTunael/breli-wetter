@@ -20,6 +20,7 @@ import android.animation.Animator
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -108,6 +109,8 @@ class HomeFragment : MainModuleFragment() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+        (binding.fragmentRoot as? org.breezyweather.ui.theme.glass.GlassCaptureCoordinatorLayout)?.backdropRegistry =
+            (requireActivity() as MainActivity).glassBackdropRegistry
 
         initView()
         setCallback(requireActivity() as Callback)
@@ -184,27 +187,18 @@ class HomeFragment : MainModuleFragment() {
             isBackgroundAnimationEnabled()
         )
 
-        binding.appBar.doOnApplyWindowInsets { view, insets ->
+        binding.refreshTimeHome?.doOnApplyWindowInsets { view, insets ->
             view.updatePadding(
-                top = insets.top
+                top = insets.top + resources.getDimensionPixelSize(R.dimen.small_margin)
             )
         }
 
-        binding.toolbar.setNavigationOnClickListener {
-            callback?.onManageIconClicked()
-        }
-        binding.toolbar.inflateMenu(R.menu.activity_main)
-        binding.toolbar.setOnMenuItemClickListener { menuItem ->
-            when (menuItem.itemId) {
-                R.id.action_edit -> callback?.onEditIconClicked()
-                R.id.action_open_in_other_app -> callback?.onOpenInOtherAppIconClicked()
+        binding.homeTopScrim.doOnApplyWindowInsets { view, insets ->
+            val density = resources.displayMetrics.density
+            view.layoutParams = view.layoutParams.apply {
+                height = insets.top + (84f * density).toInt()
             }
-            true
         }
-        binding.toolbar.menu.findItem(R.id.action_edit).isVisible = false
-        binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = false
-        // Needed to get the icon to show the correct color depending on dark mode
-        binding.toolbar.overflowIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_more_vert)
 
         binding.switchLayout.setOnSwitchListener(switchListener)
         binding.switchLayout.reset()
@@ -263,7 +257,13 @@ class HomeFragment : MainModuleFragment() {
             }
         }
         binding.recyclerView.doOnApplyWindowInsets { view, insets ->
-            view.updatePadding(bottom = insets.bottom)
+            val density = requireContext().resources.displayMetrics.density
+            val extraBottomNavSpace = (96f * density).toInt()
+            val extraTopSpace = (8f * density).toInt()
+            view.updatePadding(
+                top = insets.top + extraTopSpace,
+                bottom = insets.bottom + extraBottomNavSpace
+            )
         }
         binding.recyclerView.addOnScrollListener(OnScrollListener().also { scrollListener = it })
         binding.recyclerView.setOnTouchListener(indicatorStateListener)
@@ -276,12 +276,8 @@ class HomeFragment : MainModuleFragment() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.currentLocation.collect {
                     if (it?.location != null) {
-                        binding.toolbar.menu.findItem(R.id.action_edit).isVisible = true
-                        binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = true
                         binding.emptyText.visibility = if (it.location.weather != null) View.GONE else View.VISIBLE
                     } else {
-                        binding.toolbar.menu.findItem(R.id.action_edit).isVisible = false
-                        binding.toolbar.menu.findItem(R.id.action_open_in_other_app).isVisible = false
                         binding.emptyText.visibility = View.GONE
                     }
                     if (it?.location != lastCurrentLocation) {
@@ -352,6 +348,7 @@ class HomeFragment : MainModuleFragment() {
         binding.switchLayout.reset()
 
         if (location?.weather == null) {
+            binding.refreshTimeHome?.visibility = View.GONE
             adapter!!.setNullWeather()
             adapter!!.notifyDataSetChanged()
             return
@@ -408,24 +405,34 @@ class HomeFragment : MainModuleFragment() {
             WeatherView.WEATHER_KIND_NULL
         }
 
-        // Show "current position" icon:
-        // - On the left on mobile because it might not be visible on small displays otherwise
-        // - On the right on tablet because on the left it would be confused with the action icon
-        binding.toolbar.title =
-            (if (location?.isCurrentPosition == true && !requireContext().isTabletDevice) "⊙ " else "") +
-            (location?.getPlace(requireContext()) ?: "") +
-            (if (location?.isCurrentPosition == true && requireContext().isTabletDevice) " ⊙" else "")
+        location?.weather?.base?.refreshTime?.let {
+            binding.refreshTimeHome?.visibility = View.VISIBLE
+            binding.refreshTimeHome?.setDate(it)
+        } ?: run {
+            binding.refreshTimeHome?.visibility = View.GONE
+        }
 
         weatherView.setWeather(backgroundWeatherKind, daylight, requireContext().isDarkMode)
-        binding.refreshLayout.setColorSchemeColors(
-            ThemeManager
-                .getInstance(requireContext())
-                .weatherThemeDelegate
-                .getThemeColors(
-                    requireContext(),
-                    WeatherViewController.getWeatherKind(location),
-                    daylight
-                )[0]
+        val themeColors = ThemeManager
+            .getInstance(requireContext())
+            .weatherThemeDelegate
+            .getThemeColors(
+                requireContext(),
+                WeatherViewController.getWeatherKind(location),
+                daylight
+            )
+        (activity as? MainActivity)?.glassBackdropRegistry?.let { registry ->
+            registry.isDarkGlass = !ThemeManager.isLightTheme(requireContext(), daylight)
+            registry.fallbackBackgroundColor = themeColors[0]
+        }
+        binding.refreshLayout.setColorSchemeColors(themeColors[0])
+        binding.homeTopScrim.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                ColorUtils.setAlphaComponent(themeColors[0], (0.96 * 255).toInt()),
+                ColorUtils.setAlphaComponent(themeColors[0], (0.72 * 255).toInt()),
+                ColorUtils.setAlphaComponent(themeColors[0], 0)
+            )
         )
     }
 
@@ -493,6 +500,20 @@ class HomeFragment : MainModuleFragment() {
                 if (swipeDirection == SwipeSwitchLayout.SWIPE_DIRECTION_LEFT) 1 else -1
             )
             previewOffset.setValue(0)
+        }
+    }
+
+    fun scrollToTop() {
+        if (::binding.isInitialized) {
+            binding.recyclerView.smoothScrollToPosition(0)
+        }
+    }
+
+    fun notifyGlassSettingsChanged() {
+        if (!::binding.isInitialized) return
+        binding.recyclerView.invalidate()
+        for (i in 0 until binding.recyclerView.childCount) {
+            binding.recyclerView.getChildAt(i).invalidate()
         }
     }
 

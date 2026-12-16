@@ -34,6 +34,10 @@ object SnackbarHelper {
         }
         val container = (activity ?: BreezyWeather.instance.topActivity ?: return).provideSnackbarContainer()
         Snackbar.make(container.container, content, Snackbar.LENGTH_LONG, container.cardStyle)
+            .setMargins(
+                bottomOffsetPx = container.bottomOffsetPx,
+                horizontalMarginPx = container.horizontalMarginPx
+            )
             .setAction(action, listener)
             .setCallback(Snackbar.Callback())
             .show()

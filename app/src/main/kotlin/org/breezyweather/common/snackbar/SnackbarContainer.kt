@@ -23,4 +23,6 @@ class SnackbarContainer(
     val owner: LifecycleOwner?,
     val container: ViewGroup,
     val cardStyle: Boolean,
+    val bottomOffsetPx: Int = 0,
+    val horizontalMarginPx: Int = 0,
 )

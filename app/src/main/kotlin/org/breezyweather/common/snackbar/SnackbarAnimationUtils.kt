@@ -17,6 +17,7 @@
 package org.breezyweather.common.snackbar
 
 import android.animation.Animator
+import android.animation.ObjectAnimator
 import android.animation.AnimatorSet
 import android.view.View
 import android.view.animation.AnimationUtils
@@ -29,15 +30,24 @@ object SnackbarAnimationUtils : AnimationUtils() {
     val FAST_OUT_SLOW_IN_INTERPOLATOR: Interpolator = FastOutSlowInInterpolator()
 
     fun getEnterAnimator(view: View, cardStyle: Boolean): Animator {
-        view.translationY = view.height.toFloat()
-        view.scaleX = if (cardStyle) 1.1f else 1f
-        view.scaleY = if (cardStyle) 1.1f else 1f
-        val animators = view.getFloatingOvershotEnterAnimators()
-        if (!cardStyle) {
-            animators[0].interpolator = FLOATING_DECELERATE_INTERPOLATOR
+        if (cardStyle) {
+            view.translationY = view.height.toFloat()
+            view.scaleX = 0.96f
+            view.scaleY = 0.96f
+            val translation = ObjectAnimator.ofFloat(view, "translationY", view.height.toFloat(), 0f).apply {
+                interpolator = FLOATING_DECELERATE_INTERPOLATOR
+            }
+            val scaleX = ObjectAnimator.ofFloat(view, "scaleX", 0.96f, 0.90f)
+            val scaleY = ObjectAnimator.ofFloat(view, "scaleY", 0.96f, 0.90f)
+            return AnimatorSet().apply {
+                playTogether(translation, scaleX, scaleY)
+            }
         }
+        val animators = view.getFloatingOvershotEnterAnimators()
+        animators[0].interpolator = FLOATING_DECELERATE_INTERPOLATOR
         return AnimatorSet().apply {
             playTogether(animators[0], animators[1], animators[2])
         }
     }
+
 }

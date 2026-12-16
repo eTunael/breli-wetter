@@ -18,14 +18,19 @@ package org.breezyweather.ui.main.adapters.main.holder
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Color
+import android.graphics.Outline
 import android.view.View
+import android.view.ViewOutlineProvider
 import android.view.ViewGroup.MarginLayoutParams
 import androidx.annotation.CallSuper
 import breezyweather.domain.location.model.Location
 import com.google.android.material.card.MaterialCardView
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
-import org.breezyweather.common.extensions.dpToPx
+import org.breezyweather.domain.settings.SettingsManager
+import org.breezyweather.ui.main.MainActivity
+import org.breezyweather.ui.theme.glass.GlassCardDrawable
 import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 
 @SuppressLint("ObjectAnimatorBinding")
@@ -46,7 +51,30 @@ abstract class AbstractMainCardViewHolder(
         mLocation = location
         if (itemView is MaterialCardView) {
             (itemView as MaterialCardView).apply {
-                elevation = context.dpToPx(2f)
+                setCardBackgroundColor(Color.TRANSPARENT)
+                cardElevation = 0f
+                elevation = 0f
+                strokeWidth = 0
+                val mainActivity = activity as? MainActivity
+                if (mainActivity != null && background !is GlassCardDrawable) {
+                    background = GlassCardDrawable(
+                        cardView = this,
+                        registry = mainActivity.glassBackdropRegistry,
+                        configProvider = { SettingsManager.getInstance(context).cardGlassConfig },
+                    )
+                }
+                clipToOutline = true
+                outlineProvider = object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: Outline) {
+                        val glassConfig = SettingsManager.getInstance(context).cardGlassConfig
+                        val radius = if (glassConfig.roundedEnds) {
+                            view.width.coerceAtMost(view.height) * 0.5f
+                        } else {
+                            glassConfig.cornerRadiusDp * context.resources.displayMetrics.density
+                        }
+                        outline.setRoundRect(0, 0, view.width, view.height, radius)
+                    }
+                }
             }
         }
         val params = itemView.layoutParams as MarginLayoutParams

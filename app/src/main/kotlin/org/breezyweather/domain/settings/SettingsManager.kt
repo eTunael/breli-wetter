@@ -35,8 +35,11 @@ import org.breezyweather.unit.precipitation.PrecipitationUnit
 import org.breezyweather.unit.pressure.PressureUnit
 import org.breezyweather.unit.speed.SpeedUnit
 import org.breezyweather.unit.temperature.TemperatureUnit
+import org.breezyweather.ui.theme.glass.GlassStyleConfig
 
 class SettingsChangedMessage
+
+class GlassSettingsChangedMessage
 
 class SettingsManager private constructor(
     context: Context,
@@ -474,6 +477,147 @@ class SettingsManager private constructor(
             notifySettingsChanged()
         }
         get() = config.getBoolean("use_measure_format", true)
+
+    // Liquid Glass: Navigation Bar (separate from cards)
+    var navGlassBlur: Int
+        set(value) {
+            config.edit().putInt("nav_glass_blur", value.coerceIn(0, 100)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("nav_glass_blur", GlassStyleConfig.DEFAULT_NAVIGATION.blurPercent)
+
+    var navGlassReadability: Int
+        set(value) {
+            config.edit().putInt("nav_glass_readability", value.coerceIn(0, 100)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("nav_glass_readability", GlassStyleConfig.DEFAULT_NAVIGATION.readabilityPercent)
+
+    var navGlassRefraction: Int
+        set(value) {
+            config.edit().putInt("nav_glass_refraction", value.coerceIn(0, 100)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("nav_glass_refraction", GlassStyleConfig.DEFAULT_NAVIGATION.refractionPercent)
+
+    var navGlassOpacity: Int
+        set(value) {
+            config.edit().putInt("nav_glass_opacity", value.coerceIn(0, 100)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("nav_glass_opacity", GlassStyleConfig.DEFAULT_NAVIGATION.opacityPercent)
+
+    var navGlassShine: Int
+        set(value) {
+            config.edit().putInt("nav_glass_shine", value.coerceIn(0, 100)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("nav_glass_shine", GlassStyleConfig.DEFAULT_NAVIGATION.shinePercent)
+
+    var navGlassGrain: Int
+        set(value) {
+            config.edit().putInt("nav_glass_grain", value.coerceIn(0, 100)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("nav_glass_grain", GlassStyleConfig.DEFAULT_NAVIGATION.grainPercent)
+
+    var navGlassRoundedEnds: Boolean
+        set(value) {
+            config.edit().putBoolean("nav_glass_rounded_ends", value).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getBoolean("nav_glass_rounded_ends", GlassStyleConfig.DEFAULT_NAVIGATION.roundedEnds)
+
+    val navGlassConfig: GlassStyleConfig
+        get() = GlassStyleConfig(
+            blurPercent = navGlassBlur,
+            readabilityPercent = navGlassReadability,
+            refractionPercent = navGlassRefraction,
+            opacityPercent = navGlassOpacity,
+            shinePercent = navGlassShine,
+            grainPercent = navGlassGrain,
+            roundedEnds = navGlassRoundedEnds,
+            cornerRadiusDp = GlassStyleConfig.DEFAULT_NAVIGATION.cornerRadiusDp,
+        )
+
+    // Liquid Glass: Weather Cards (separate from navigation bar)
+    var cardGlassBlur: Int
+        set(value) {
+            config.edit().putInt("card_glass_blur", value.coerceIn(0, 100)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("card_glass_blur", GlassStyleConfig.DEFAULT_CARD.blurPercent)
+
+    var cardGlassReadability: Int
+        set(value) {
+            config.edit().putInt("card_glass_readability", value.coerceIn(0, 100)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("card_glass_readability", GlassStyleConfig.DEFAULT_CARD.readabilityPercent)
+
+    var cardGlassRefraction: Int
+        set(value) {
+            config.edit().putInt("card_glass_refraction", value.coerceIn(0, 100)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("card_glass_refraction", GlassStyleConfig.DEFAULT_CARD.refractionPercent)
+
+    var cardGlassOpacity: Int
+        set(value) {
+            config.edit().putInt("card_glass_opacity", value.coerceIn(0, 100)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("card_glass_opacity", GlassStyleConfig.DEFAULT_CARD.opacityPercent)
+
+    var cardGlassShine: Int
+        set(value) {
+            config.edit().putInt("card_glass_shine", value.coerceIn(0, 100)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("card_glass_shine", GlassStyleConfig.DEFAULT_CARD.shinePercent)
+
+    var cardGlassGrain: Int
+        set(value) {
+            config.edit().putInt("card_glass_grain", value.coerceIn(0, 100)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("card_glass_grain", GlassStyleConfig.DEFAULT_CARD.grainPercent)
+
+    var cardGlassRoundedEnds: Boolean
+        set(value) {
+            config.edit().putBoolean("card_glass_rounded_ends", value).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getBoolean("card_glass_rounded_ends", GlassStyleConfig.DEFAULT_CARD.roundedEnds)
+
+    val cardGlassConfig: GlassStyleConfig
+        get() = GlassStyleConfig(
+            blurPercent = cardGlassBlur,
+            readabilityPercent = cardGlassReadability,
+            refractionPercent = cardGlassRefraction,
+            opacityPercent = cardGlassOpacity,
+            shinePercent = cardGlassShine,
+            grainPercent = cardGlassGrain,
+            roundedEnds = cardGlassRoundedEnds,
+            cornerRadiusDp = GlassStyleConfig.DEFAULT_CARD.cornerRadiusDp,
+        )
+
+    // Favorites (used by the locations screen)
+    val favoriteLocationIds: Set<String>
+        get() = config.getStringSet("favorite_location_ids", emptySet())?.toSet() ?: emptySet()
+
+    fun setLocationFavorite(formattedId: String, favorite: Boolean) {
+        val current = favoriteLocationIds.toMutableSet()
+        if (favorite) current.add(formattedId) else current.remove(formattedId)
+        config.edit().putStringSet("favorite_location_ids", current).apply()
+    }
+
+    private fun notifyGlassSettingsChanged() {
+        EventBus
+            .instance
+            .with(GlassSettingsChangedMessage::class.java)
+            .postValue(GlassSettingsChangedMessage())
+    }
 
     private fun notifySettingsChanged() {
         EventBus
