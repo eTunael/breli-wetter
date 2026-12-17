@@ -796,6 +796,10 @@
     <string name="settings_liquid_glass">Liquid Glass</string>
     <string name="settings_liquid_glass_summary">Weichzeichner, Lesbarkeit und Refraktion für Navigation und Karten</string>
     <string name="settings_liquid_glass_section_nav">Navigationsleiste</string>
+    <string name="settings_liquid_glass_nav_width">Breite</string>
+    <string name="settings_liquid_glass_nav_width_summary">Breite der Navigationsleiste in Prozent der Bildschirmbreite</string>
+    <string name="settings_liquid_glass_nav_height">Höhe</string>
+    <string name="settings_liquid_glass_nav_height_summary">Höhe der Navigationsleiste in dp – Symbole und Abstände passen sich automatisch an</string>
     <string name="settings_liquid_glass_section_cards">Wetter-Karten</string>
     <string name="settings_liquid_glass_blur">Weichzeichner</string>
     <string name="settings_liquid_glass_blur_summary">Wie stark der Hintergrund hinter dem Glas weichgezeichnet wird</string>
@@ -809,6 +813,7 @@
     <string name="settings_liquid_glass_shine_summary">Licht fängt die Kante des Glases ein, mit einem weichen Leuchten an der Oberseite</string>
     <string name="home_header_current_location_label">MEIN STANDORT</string>
     <string name="locations_search_hint">Stadt oder Flughafen suchen</string>
+    <string name="locations_search_placeholder">Stadt suchen...</string>
     <string name="locations_favorites">Favoriten</string>
     <string name="locations_recent">Letzte Orte</string>
     <string name="locations_favorites_empty">Tippe auf den Stern eines Ortes, um ihn zu favorisieren.</string>

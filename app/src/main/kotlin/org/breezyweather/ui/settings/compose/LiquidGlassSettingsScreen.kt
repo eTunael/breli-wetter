@@ -7,6 +7,7 @@ package org.breezyweather.ui.settings.compose
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,17 +31,18 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.breezyweather.R
+import org.breezyweather.common.extensions.plus
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.ui.common.widgets.Material3ExpressiveCardListItem
 import org.breezyweather.ui.common.widgets.Material3Scaffold
 import org.breezyweather.ui.common.widgets.generateCollapsedScrollBehavior
 import org.breezyweather.ui.common.widgets.insets.FitStatusBarTopAppBar
 import org.breezyweather.ui.settings.preference.bottomInsetItem
+import org.breezyweather.ui.settings.preference.composables.PreferenceScreen
 import org.breezyweather.ui.settings.preference.largeSeparatorItem
 import org.breezyweather.ui.settings.preference.sectionFooterItem
 import org.breezyweather.ui.settings.preference.sectionHeaderItem
 import org.breezyweather.ui.settings.preference.smallSeparatorItem
-import org.breezyweather.ui.settings.preference.composables.PreferenceScreen
 import org.breezyweather.ui.theme.glass.GlassStyleConfig
 import kotlin.math.roundToInt
 
@@ -61,6 +63,8 @@ fun LiquidGlassSettingsScreen(
     var navShine by remember { mutableIntStateOf(settings.navGlassShine) }
     var navGrain by remember { mutableIntStateOf(settings.navGlassGrain) }
     var navRoundedEnds by remember { mutableStateOf(settings.navGlassRoundedEnds) }
+    var navWidthPercent by remember { mutableIntStateOf(settings.navGlassWidthPercent) }
+    var navHeightDp by remember { mutableIntStateOf(settings.navGlassHeightDp) }
 
     // Weather Cards state
     var cardBlur by remember { mutableIntStateOf(settings.cardGlassBlur) }
@@ -77,13 +81,44 @@ fun LiquidGlassSettingsScreen(
             FitStatusBarTopAppBar(
                 title = stringResource(R.string.settings_liquid_glass),
                 onBackPressed = onNavigateBack,
-                scrollBehavior = scrollBehavior,
+                scrollBehavior = scrollBehavior
             )
-        },
+        }
     ) { paddings ->
-        PreferenceScreen(paddingValues = paddings) {
+        PreferenceScreen(
+            paddingValues = paddings.plus(PaddingValues(horizontal = dimensionResource(R.dimen.normal_margin)))
+        ) {
             // Section 1: Navigation Bar
             sectionHeaderItem(R.string.settings_liquid_glass_section_nav)
+            item(key = "nav_width") {
+                GlassSliderCard(
+                    title = stringResource(R.string.settings_liquid_glass_nav_width),
+                    summary = stringResource(R.string.settings_liquid_glass_nav_width_summary),
+                    value = navWidthPercent,
+                    valueSuffix = "%",
+                    valueRange = 60f..100f,
+                    isFirst = true,
+                    onValueChange = {
+                        navWidthPercent = it
+                        settings.navGlassWidthPercent = it
+                    }
+                )
+            }
+            smallSeparatorItem()
+            item(key = "nav_height") {
+                GlassSliderCard(
+                    title = stringResource(R.string.settings_liquid_glass_nav_height),
+                    summary = stringResource(R.string.settings_liquid_glass_nav_height_summary),
+                    value = navHeightDp,
+                    valueSuffix = " dp",
+                    valueRange = 48f..88f,
+                    onValueChange = {
+                        navHeightDp = it
+                        settings.navGlassHeightDp = it
+                    }
+                )
+            }
+            smallSeparatorItem()
             item(key = "nav_blur") {
                 GlassSliderCard(
                     title = stringResource(R.string.settings_liquid_glass_blur),
@@ -93,7 +128,7 @@ fun LiquidGlassSettingsScreen(
                     onValueChange = {
                         navBlur = it
                         settings.navGlassBlur = it
-                    },
+                    }
                 )
             }
             smallSeparatorItem()
@@ -105,7 +140,7 @@ fun LiquidGlassSettingsScreen(
                     onValueChange = {
                         navReadability = it
                         settings.navGlassReadability = it
-                    },
+                    }
                 )
             }
             smallSeparatorItem()
@@ -117,7 +152,7 @@ fun LiquidGlassSettingsScreen(
                     onValueChange = {
                         navRefraction = it
                         settings.navGlassRefraction = it
-                    },
+                    }
                 )
             }
             smallSeparatorItem()
@@ -129,7 +164,7 @@ fun LiquidGlassSettingsScreen(
                     onValueChange = {
                         navOpacity = it
                         settings.navGlassOpacity = it
-                    },
+                    }
                 )
             }
             smallSeparatorItem()
@@ -141,7 +176,7 @@ fun LiquidGlassSettingsScreen(
                     onValueChange = {
                         navShine = it
                         settings.navGlassShine = it
-                    },
+                    }
                 )
             }
             smallSeparatorItem()
@@ -153,7 +188,7 @@ fun LiquidGlassSettingsScreen(
                     onValueChange = {
                         navGrain = it
                         settings.navGlassGrain = it
-                    },
+                    }
                 )
             }
             smallSeparatorItem()
@@ -166,7 +201,7 @@ fun LiquidGlassSettingsScreen(
                         navRoundedEnds = it
                         settings.navGlassRoundedEnds = it
                     },
-                    isLast = true,
+                    isLast = true
                 )
             }
             item(key = "nav_reset") {
@@ -175,7 +210,7 @@ fun LiquidGlassSettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.End,
+                        horizontalArrangement = Arrangement.End
                     ) {
                         TextButton(
                             onClick = {
@@ -187,6 +222,8 @@ fun LiquidGlassSettingsScreen(
                                 navShine = def.shinePercent
                                 navGrain = def.grainPercent
                                 navRoundedEnds = def.roundedEnds
+                                navWidthPercent = 86
+                                navHeightDp = 62
                                 settings.navGlassBlur = def.blurPercent
                                 settings.navGlassReadability = def.readabilityPercent
                                 settings.navGlassRefraction = def.refractionPercent
@@ -194,7 +231,9 @@ fun LiquidGlassSettingsScreen(
                                 settings.navGlassShine = def.shinePercent
                                 settings.navGlassGrain = def.grainPercent
                                 settings.navGlassRoundedEnds = def.roundedEnds
-                            },
+                                settings.navGlassWidthPercent = 86
+                                settings.navGlassHeightDp = 62
+                            }
                         ) {
                             Text(text = stringResource(R.string.action_reset_to_default))
                         }
@@ -216,7 +255,7 @@ fun LiquidGlassSettingsScreen(
                     onValueChange = {
                         cardBlur = it
                         settings.cardGlassBlur = it
-                    },
+                    }
                 )
             }
             smallSeparatorItem()
@@ -228,7 +267,7 @@ fun LiquidGlassSettingsScreen(
                     onValueChange = {
                         cardReadability = it
                         settings.cardGlassReadability = it
-                    },
+                    }
                 )
             }
             smallSeparatorItem()
@@ -240,7 +279,7 @@ fun LiquidGlassSettingsScreen(
                     onValueChange = {
                         cardRefraction = it
                         settings.cardGlassRefraction = it
-                    },
+                    }
                 )
             }
             smallSeparatorItem()
@@ -252,7 +291,7 @@ fun LiquidGlassSettingsScreen(
                     onValueChange = {
                         cardOpacity = it
                         settings.cardGlassOpacity = it
-                    },
+                    }
                 )
             }
             smallSeparatorItem()
@@ -264,7 +303,7 @@ fun LiquidGlassSettingsScreen(
                     onValueChange = {
                         cardShine = it
                         settings.cardGlassShine = it
-                    },
+                    }
                 )
             }
             smallSeparatorItem()
@@ -276,7 +315,7 @@ fun LiquidGlassSettingsScreen(
                     onValueChange = {
                         cardGrain = it
                         settings.cardGlassGrain = it
-                    },
+                    }
                 )
             }
             smallSeparatorItem()
@@ -289,7 +328,7 @@ fun LiquidGlassSettingsScreen(
                         cardRoundedEnds = it
                         settings.cardGlassRoundedEnds = it
                     },
-                    isLast = true,
+                    isLast = true
                 )
             }
             item(key = "card_reset") {
@@ -298,7 +337,7 @@ fun LiquidGlassSettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.End,
+                        horizontalArrangement = Arrangement.End
                     ) {
                         TextButton(
                             onClick = {
@@ -317,7 +356,7 @@ fun LiquidGlassSettingsScreen(
                                 settings.cardGlassShine = def.shinePercent
                                 settings.cardGlassGrain = def.grainPercent
                                 settings.cardGlassRoundedEnds = def.roundedEnds
-                            },
+                            }
                         ) {
                             Text(text = stringResource(R.string.action_reset_to_default))
                         }
@@ -339,46 +378,55 @@ private fun GlassSliderCard(
     onValueChange: (Int) -> Unit,
     isFirst: Boolean = false,
     isLast: Boolean = false,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..100f,
+    valueSuffix: String = "%",
 ) {
     Material3ExpressiveCardListItem(
         isFirst = isFirst,
-        isLast = isLast,
+        isLast = isLast
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
                     horizontal = dimensionResource(R.dimen.normal_margin),
-                    vertical = 12.dp,
-                ),
+                    vertical = 12.dp
+                )
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "$value%",
+                    text = "$value$valueSuffix",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = summary,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(4.dp))
             Slider(
                 value = value.toFloat(),
-                onValueChange = { onValueChange(it.roundToInt().coerceIn(0, 100)) },
-                valueRange = 0f..100f,
+                onValueChange = {
+                    onValueChange(
+                        it.roundToInt().coerceIn(
+                            valueRange.start.toInt(),
+                            valueRange.endInclusive.toInt()
+                        )
+                    )
+                },
+                valueRange = valueRange
             )
         }
     }
@@ -395,35 +443,35 @@ private fun GlassSwitchCard(
 ) {
     Material3ExpressiveCardListItem(
         isFirst = isFirst,
-        isLast = isLast,
+        isLast = isLast
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(
                     horizontal = dimensionResource(R.dimen.normal_margin),
-                    vertical = 12.dp,
+                    vertical = 12.dp
                 ),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = summary,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
             Switch(
                 checked = checked,
-                onCheckedChange = onCheckedChange,
+                onCheckedChange = onCheckedChange
             )
         }
     }

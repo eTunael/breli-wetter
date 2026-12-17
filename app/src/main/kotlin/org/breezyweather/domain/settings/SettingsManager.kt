@@ -30,12 +30,12 @@ import org.breezyweather.common.options.appearance.BackgroundAnimationMode
 import org.breezyweather.common.options.appearance.CardDisplay
 import org.breezyweather.common.options.appearance.DailyTrendDisplay
 import org.breezyweather.common.options.appearance.HourlyTrendDisplay
+import org.breezyweather.ui.theme.glass.GlassStyleConfig
 import org.breezyweather.unit.distance.DistanceUnit
 import org.breezyweather.unit.precipitation.PrecipitationUnit
 import org.breezyweather.unit.pressure.PressureUnit
 import org.breezyweather.unit.speed.SpeedUnit
 import org.breezyweather.unit.temperature.TemperatureUnit
-import org.breezyweather.ui.theme.glass.GlassStyleConfig
 
 class SettingsChangedMessage
 
@@ -528,6 +528,21 @@ class SettingsManager private constructor(
         }
         get() = config.getBoolean("nav_glass_rounded_ends", GlassStyleConfig.DEFAULT_NAVIGATION.roundedEnds)
 
+    // Navigation bar dimensions; width is relative to screen width, height in dp.
+    var navGlassWidthPercent: Int
+        set(value) {
+            config.edit().putInt("nav_glass_width_percent", value.coerceIn(60, 100)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("nav_glass_width_percent", 86)
+
+    var navGlassHeightDp: Int
+        set(value) {
+            config.edit().putInt("nav_glass_height_dp", value.coerceIn(48, 88)).apply()
+            notifyGlassSettingsChanged()
+        }
+        get() = config.getInt("nav_glass_height_dp", 62)
+
     val navGlassConfig: GlassStyleConfig
         get() = GlassStyleConfig(
             blurPercent = navGlassBlur,
@@ -537,7 +552,7 @@ class SettingsManager private constructor(
             shinePercent = navGlassShine,
             grainPercent = navGlassGrain,
             roundedEnds = navGlassRoundedEnds,
-            cornerRadiusDp = GlassStyleConfig.DEFAULT_NAVIGATION.cornerRadiusDp,
+            cornerRadiusDp = GlassStyleConfig.DEFAULT_NAVIGATION.cornerRadiusDp
         )
 
     // Liquid Glass: Weather Cards (separate from navigation bar)
@@ -599,7 +614,7 @@ class SettingsManager private constructor(
             shinePercent = cardGlassShine,
             grainPercent = cardGlassGrain,
             roundedEnds = cardGlassRoundedEnds,
-            cornerRadiusDp = GlassStyleConfig.DEFAULT_CARD.cornerRadiusDp,
+            cornerRadiusDp = GlassStyleConfig.DEFAULT_CARD.cornerRadiusDp
         )
 
     // Favorites (used by the locations screen)

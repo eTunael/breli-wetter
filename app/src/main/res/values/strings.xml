@@ -1341,6 +1341,10 @@
     <string name="settings_liquid_glass">Liquid Glass</string>
     <string name="settings_liquid_glass_summary">Blur, readability and refraction for navigation bar and cards</string>
     <string name="settings_liquid_glass_section_nav">Navigation Bar</string>
+    <string name="settings_liquid_glass_nav_width">Width</string>
+    <string name="settings_liquid_glass_nav_width_summary">Width of the navigation bar as a percentage of the screen width</string>
+    <string name="settings_liquid_glass_nav_height">Height</string>
+    <string name="settings_liquid_glass_nav_height_summary">Height of the navigation bar in dp – icons and spacing adjust automatically</string>
     <string name="settings_liquid_glass_section_cards">Weather Cards</string>
     <string name="settings_liquid_glass_blur">Blur</string>
     <string name="settings_liquid_glass_blur_summary">How strongly the background behind the glass is blurred</string>
@@ -1354,6 +1358,7 @@
     <string name="settings_liquid_glass_shine_summary">Light catches the edge of the glass with a soft top glow</string>
     <string name="home_header_current_location_label">MY LOCATION</string>
     <string name="locations_search_hint">Search for a city or airport</string>
+    <string name="locations_search_placeholder">Stadt suchen...</string>
     <string name="locations_favorites">Favorites</string>
     <string name="locations_recent">Recent locations</string>
     <string name="locations_favorites_empty">Tap the star on a location to add it to your favorites.</string>

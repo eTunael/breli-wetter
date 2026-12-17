@@ -125,6 +125,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
 
     val glassBackdropRegistry = GlassBackdropRegistry()
     private val _navGlassConfig = MutableStateFlow<org.breezyweather.ui.theme.glass.GlassStyleConfig?>(null)
+    private val _navGlassSizeVersion = MutableStateFlow(0)
     private val _selectedTab = MutableStateFlow(BreliNavTab.HOME)
 
     companion object {
@@ -228,6 +229,10 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
 
         override fun onFragmentViewDestroyed(fm: FragmentManager, f: Fragment) {
             updateSystemBarStyle()
+            if (f is ManagementFragment) {
+                // Recapture Home's backdrop after the Orte overlay is fully removed.
+                findHomeFragment()?.requestGlassFrameRefresh()
+            }
         }
     }
 
@@ -287,6 +292,7 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         }
         EventBus.instance.with(GlassSettingsChangedMessage::class.java).observe(this) {
             _navGlassConfig.value = SettingsManager.getInstance(this).navGlassConfig
+            _navGlassSizeVersion.value++
             findHomeFragment()?.notifyGlassSettingsChanged()
             findManagementFragment()?.notifyGlassSettingsChanged()
         }
@@ -498,6 +504,9 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
         binding.bottomNavBar.setContent {
             val validLocation = viewModel.currentLocation.collectAsState()
             val navConfig = _navGlassConfig.collectAsState().value ?: settings.navGlassConfig
+            val navSizeVersion = _navGlassSizeVersion.collectAsState().value
+            val navWidthPercent = remember(navSizeVersion) { settings.navGlassWidthPercent }
+            val navHeightDp = remember(navSizeVersion) { settings.navGlassHeightDp }
             val selectedTab = _selectedTab.collectAsState()
             val isLightBg = ThemeManager.isLightTheme(this, validLocation.value?.daylight)
 
@@ -507,6 +516,8 @@ class MainActivity : BreezyActivity(), HomeFragment.Callback, ManagementFragment
                     config = navConfig,
                     isDark = !isLightBg,
                     selectedTab = selectedTab.value,
+                    widthPercent = navWidthPercent,
+                    heightDp = navHeightDp,
                     onSelectTab = { tab ->
                         when (tab) {
                             BreliNavTab.HOME -> {

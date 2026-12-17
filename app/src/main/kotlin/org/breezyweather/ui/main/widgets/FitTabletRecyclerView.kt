@@ -17,7 +17,9 @@
 package org.breezyweather.ui.main.widgets
 
 import android.content.Context
+import android.graphics.Canvas
 import android.util.AttributeSet
+import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import org.breezyweather.R
 
@@ -32,5 +34,22 @@ class FitTabletRecyclerView @JvmOverloads constructor(
 
         val paddingHorizontal = resources.getDimensionPixelSize(R.dimen.normal_margin).div(2)
         setPadding(paddingHorizontal, paddingTop, paddingHorizontal, paddingBottom)
+    }
+
+    /**
+     * Keeps animated cards inside their own grid slot. The enter animation still slides,
+     * overshoots and scales the card, but it can never paint over a neighbouring card.
+     */
+    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        val save = canvas.save()
+        canvas.clipRect(
+            child.left.toFloat(),
+            child.top.toFloat(),
+            child.right.toFloat(),
+            child.bottom.toFloat()
+        )
+        val result = super.drawChild(canvas, child, drawingTime)
+        canvas.restoreToCount(save)
+        return result
     }
 }

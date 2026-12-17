@@ -80,7 +80,7 @@
             android:layout_height="wrap_content"
             android:layout_toEndOf="@+id/container_main_header_temperature_value"
             android:layout_alignParentTop="true"
-            android:layout_marginStart="-8dp"
+            android:layout_marginStart="6dp"
             android:layout_marginTop="18dp"
             android:includeFontPadding="false"
             android:textSize="48sp"

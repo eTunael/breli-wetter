@@ -52,60 +52,69 @@ fun BreliBottomNavBar(
     isDark: Boolean,
     selectedTab: BreliNavTab,
     onSelectTab: (BreliNavTab) -> Unit,
+    widthPercent: Int = 86,
+    heightDp: Int = 62,
     modifier: Modifier = Modifier,
 ) {
     val capsuleShape = RoundedCornerShape(percent = 50)
     val iconColor = if (isDark) Color.White else Color(0xFF1A1C1E)
+    val barHeight = heightDp.coerceIn(48, 88).dp
+    val barWidthFraction = (widthPercent.coerceIn(60, 100) / 100f)
+    val iconSize = (heightDp * 0.42f).coerceIn(20f, 32f).dp
+    val innerHorizontalPadding = (heightDp * 0.12f).coerceIn(4f, 10f).dp
+    val innerVerticalPadding = (heightDp * 0.09f).coerceIn(4f, 9f).dp
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center,
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
         Row(
             modifier = Modifier
-                .widthIn(max = 320.dp)
-                .fillMaxWidth()
-                .height(62.dp)
+                .fillMaxWidth(barWidthFraction)
+                .height(barHeight)
                 .liquidGlass(
                     registry = registry,
                     config = config,
                     isDark = isDark,
-                    surfaceName = "bottom_nav",
+                    surfaceName = "bottom_nav"
                 )
                 .clip(capsuleShape)
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = innerHorizontalPadding, vertical = innerVerticalPadding),
             horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             NavCapsuleItem(
                 icon = Icons.Rounded.Home,
                 contentDescription = stringResource(R.string.app_name),
                 selected = selectedTab == BreliNavTab.HOME,
                 iconColor = iconColor,
+                iconSize = iconSize,
                 isDark = isDark,
                 onClick = { onSelectTab(BreliNavTab.HOME) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
             NavCapsuleItem(
                 icon = Icons.Rounded.Map,
                 contentDescription = stringResource(R.string.locations),
                 selected = selectedTab == BreliNavTab.LOCATIONS,
                 iconColor = iconColor,
+                iconSize = iconSize,
                 isDark = isDark,
                 onClick = { onSelectTab(BreliNavTab.LOCATIONS) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
             NavCapsuleItem(
                 icon = Icons.Rounded.Settings,
                 contentDescription = stringResource(R.string.action_settings),
                 selected = selectedTab == BreliNavTab.SETTINGS,
                 iconColor = iconColor,
+                iconSize = iconSize,
                 isDark = isDark,
                 onClick = { onSelectTab(BreliNavTab.SETTINGS) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f)
             )
         }
     }
@@ -117,6 +126,7 @@ private fun NavCapsuleItem(
     contentDescription: String,
     selected: Boolean,
     iconColor: Color,
+    iconSize: androidx.compose.ui.unit.Dp,
     isDark: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -142,15 +152,15 @@ private fun NavCapsuleItem(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
-                onClick = onClick,
+                onClick = onClick
             ),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = if (selected) iconColor else iconColor.copy(alpha = 0.72f),
-            modifier = Modifier.size(26.dp),
+            modifier = Modifier.size(iconSize)
         )
     }
 }

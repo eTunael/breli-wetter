@@ -17,6 +17,7 @@
 package org.breezyweather.ui.common.widgets
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -194,35 +195,16 @@ fun getCardListItemMarginDp(context: Context) = context
 fun Material3ExpressiveCardListItem(
     modifier: Modifier = Modifier,
     elevation: Dp = defaultCardListItemElevation,
-    surface: Color = MaterialTheme.colorScheme.surface,
+    surface: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     onSurface: Color = MaterialTheme.colorScheme.onSurface,
     isFirst: Boolean = true,
     isLast: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) = Card(
     modifier = modifier,
-    shape = RoundedCornerShape(
-        topStart = if (isFirst) {
-            dimensionResource(R.dimen.material3_card_settings_list_item_corner_radius)
-        } else {
-            2.dp
-        },
-        topEnd = if (isFirst) {
-            dimensionResource(R.dimen.material3_card_settings_list_item_corner_radius)
-        } else {
-            2.dp
-        },
-        bottomStart = if (isLast) {
-            dimensionResource(R.dimen.material3_card_settings_list_item_corner_radius)
-        } else {
-            2.dp
-        },
-        bottomEnd = if (isLast) {
-            dimensionResource(R.dimen.material3_card_settings_list_item_corner_radius)
-        } else {
-            2.dp
-        }
-    ),
+    shape = RoundedCornerShape(dimensionResource(R.dimen.material3_card_settings_list_item_corner_radius)),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     colors = CardDefaults.cardColors(
         containerColor = getWidgetSurfaceColor(elevation, surface),
         contentColor = onSurface

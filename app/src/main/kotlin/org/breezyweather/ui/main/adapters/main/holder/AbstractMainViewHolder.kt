@@ -49,10 +49,20 @@ abstract class AbstractMainViewHolder(
         this.provider = provider
         this.itemAnimationEnabled = itemAnimationEnabled
         mInScreen = false
+        mDelayController?.cancel()
         mDelayController = null
-        if (listAnimationEnabled) {
-            itemView.alpha = 0f
-        }
+        mItemAnimator?.cancel()
+        mItemAnimator = null
+        resetItemTransform()
+        itemView.alpha = if (listAnimationEnabled) 0f else 1f
+    }
+
+    private fun resetItemTransform() {
+        itemView.translationX = 0f
+        itemView.translationY = 0f
+        itemView.scaleX = 1f
+        itemView.scaleY = 1f
+        itemView.rotation = 0f
     }
 
     val top
@@ -84,6 +94,7 @@ abstract class AbstractMainViewHolder(
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationCancel(animation: Animator) {
                     pendingAnimatorList.remove(mItemAnimator)
+                    resetItemTransform()
                 }
             })
         }
@@ -114,5 +125,7 @@ abstract class AbstractMainViewHolder(
             it.cancel()
             mItemAnimator = null
         }
+        resetItemTransform()
+        itemView.alpha = 1f
     }
 }

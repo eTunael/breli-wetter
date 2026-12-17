@@ -136,6 +136,12 @@ class GlassSurfaceRenderer(name: String) {
 
         val opacityAlpha = (config.opacityPercent.coerceIn(0, 100) / 100f * 255f).roundToInt()
         val tintBase = if (isDark) Color.BLACK else Color.WHITE
+        if (!drewBackdrop) {
+            // Keep the card weather-colored instead of flat gray while the backdrop is not ready yet.
+            fillPaint.shader = null
+            fillPaint.color = fallbackBackgroundColor
+            canvas.drawRect(left, top, left + width, top + height, fillPaint)
+        }
         val tintAlpha = if (drewBackdrop) opacityAlpha else max(opacityAlpha, 96)
         if (tintAlpha > 0) {
             fillPaint.shader = null

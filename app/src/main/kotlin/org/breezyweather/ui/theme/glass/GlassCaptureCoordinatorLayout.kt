@@ -8,8 +8,8 @@ import android.content.Context
 import android.graphics.Canvas
 import android.util.AttributeSet
 import android.view.View
-import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.compose.ui.platform.ComposeView
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 
 /**
  * Root CoordinatorLayout for HomeFragment and the locations overlay that records:
@@ -60,6 +60,22 @@ class GlassCaptureCoordinatorLayout @JvmOverloads constructor(
             } finally {
                 isRecordingPage = false
             }
+        }
+    }
+
+    fun requestGlassFrameRefresh() {
+        if (backdropRegistry == null || frameRefreshScheduled) return
+        frameRefreshScheduled = true
+        postOnAnimation {
+            frameRefreshScheduled = false
+            refreshGlassFrame()
+        }
+    }
+
+    override fun onVisibilityChanged(changedView: View, visibility: Int) {
+        super.onVisibilityChanged(changedView, visibility)
+        if (changedView === this && visibility == View.VISIBLE) {
+            requestGlassFrameRefresh()
         }
     }
 

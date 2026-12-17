@@ -61,6 +61,13 @@ class SwipeSwitchLayout @JvmOverloads constructor(
     private var mIsBeingDragged = false
     private var mIsHorizontalDragged = false
     private var mIsBeingNestedScrolling = false
+    private var mSwipeAllowed = true
+
+    /**
+     * Optional gate evaluated on ACTION_DOWN (raw screen coordinates). Returning false keeps
+     * the gesture local to children (for example cards on the Home screen).
+     */
+    var swipeAreaFilter: ((rawX: Float, rawY: Float) -> Boolean)? = null
 
     interface OnSwitchListener {
         fun onSwiped(swipeDirection: Int, progress: Float)
@@ -94,6 +101,13 @@ class SwipeSwitchLayout @JvmOverloads constructor(
         if (mTarget == null) return false
         when (ev.action) {
             MotionEvent.ACTION_DOWN -> {
+                mSwipeAllowed = swipeAreaFilter?.invoke(ev.rawX, ev.rawY) ?: true
+                if (!mSwipeAllowed) {
+                    mIsBeingTouched = false
+                    mIsBeingDragged = false
+                    mIsHorizontalDragged = false
+                    return false
+                }
                 cancelResetAnimation()
                 mIsBeingTouched = true
                 mIsBeingDragged = false
@@ -103,6 +117,7 @@ class SwipeSwitchLayout @JvmOverloads constructor(
             }
 
             MotionEvent.ACTION_MOVE -> {
+                if (!mSwipeAllowed) return false
                 if (!mIsBeingTouched) {
                     mIsBeingTouched = true
                     mLastX = ev.x
@@ -125,6 +140,7 @@ class SwipeSwitchLayout @JvmOverloads constructor(
                 mIsBeingTouched = false
                 mIsBeingDragged = false
                 mIsHorizontalDragged = false
+                mSwipeAllowed = true
             }
         }
         return mIsBeingDragged && mIsHorizontalDragged
@@ -132,7 +148,7 @@ class SwipeSwitchLayout @JvmOverloads constructor(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(ev: MotionEvent): Boolean {
-        if (!isEnabled || mIsBeingNestedScrolling) return false
+        if (!isEnabled || mIsBeingNestedScrolling || !mSwipeAllowed) return false
         if (mTarget == null && isNotEmpty()) {
             mTarget = getChildAt(0)
         }
@@ -159,6 +175,7 @@ class SwipeSwitchLayout @JvmOverloads constructor(
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 mIsBeingTouched = false
                 release(mSwipeTrigger)
+                mSwipeAllowed = true
             }
         }
         return true
@@ -274,7 +291,8 @@ class SwipeSwitchLayout @JvmOverloads constructor(
         if (mTarget == null && isNotEmpty()) {
             mTarget = getChildAt(0)
         }
-        return axes and ViewCompat.SCROLL_AXIS_HORIZONTAL != 0 &&
+        return mSwipeAllowed &&
+            axes and ViewCompat.SCROLL_AXIS_HORIZONTAL != 0 &&
             mSwitchListener != null &&
             type == ViewCompat.TYPE_TOUCH &&
             isEnabled &&

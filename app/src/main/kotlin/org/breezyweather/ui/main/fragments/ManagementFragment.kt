@@ -17,9 +17,10 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.FrameLayout
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -47,6 +48,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.StarBorder
@@ -77,6 +79,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
@@ -92,6 +95,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import breezyweather.domain.location.model.Location
+import breezyweather.domain.weather.reference.WeatherCode
 import kotlinx.coroutines.launch
 import org.breezyweather.BreezyWeather
 import org.breezyweather.R
@@ -103,12 +107,14 @@ import org.breezyweather.common.extensions.is12Hour
 import org.breezyweather.common.extensions.isDarkMode
 import org.breezyweather.common.extensions.isMotionReduced
 import org.breezyweather.common.extensions.setSystemBarStyle
+import org.breezyweather.common.extensions.toBitmap
 import org.breezyweather.common.options.appearance.BackgroundAnimationMode
 import org.breezyweather.common.source.getName
 import org.breezyweather.common.utils.helpers.IntentHelper
 import org.breezyweather.common.utils.helpers.SnackbarHelper
 import org.breezyweather.domain.location.model.applyDefaultPreset
 import org.breezyweather.domain.location.model.getPlace
+import org.breezyweather.domain.location.model.isDaylight
 import org.breezyweather.domain.settings.SettingsManager
 import org.breezyweather.sources.SourceManager
 import org.breezyweather.ui.common.composables.AlertDialogNoPadding
@@ -122,6 +128,8 @@ import org.breezyweather.ui.theme.compose.BreezyWeatherTheme
 import org.breezyweather.ui.theme.glass.GlassCaptureCoordinatorLayout
 import org.breezyweather.ui.theme.glass.GlassStyleConfig
 import org.breezyweather.ui.theme.glass.liquidGlass
+import org.breezyweather.ui.theme.resource.ResourcesProviderFactory
+import org.breezyweather.ui.theme.resource.providers.ResourceProvider
 import org.breezyweather.ui.theme.weatherView.WeatherView
 import org.breezyweather.ui.theme.weatherView.WeatherViewController
 import org.breezyweather.unit.formatting.UnitWidth
@@ -233,17 +241,23 @@ open class ManagementFragment : MainModuleFragment() {
 
     override fun onResume() {
         super.onResume()
+        (view as? GlassCaptureCoordinatorLayout)?.backdropRegistry =
+            (activity as? MainActivity)?.glassBackdropRegistry
         weatherView?.setDrawable(true)
         updateBackdrop()
     }
 
     override fun onPause() {
         super.onPause()
+        // Stop capturing the Orte backdrop while this fragment is leaving so it cannot
+        // overwrite the Home backdrop during the exit transition.
+        (view as? GlassCaptureCoordinatorLayout)?.backdropRegistry = null
         weatherView?.setDrawable(false)
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        (view as? GlassCaptureCoordinatorLayout)?.backdropRegistry = null
         weatherView?.setDrawable(false)
         weatherView = null
     }
@@ -300,6 +314,9 @@ open class ManagementFragment : MainModuleFragment() {
         val cardConfig: GlassStyleConfig = remember(glassVersion) {
             settings.cardGlassConfig
         }
+        val navBarHeightDp = remember(glassVersion) {
+            settings.navGlassHeightDp
+        }
         val capsuleConfig = remember(cardConfig) {
             cardConfig.copy(roundedEnds = true, cornerRadiusDp = 28f)
         }
@@ -318,10 +335,18 @@ open class ManagementFragment : MainModuleFragment() {
         // glass tint keeps white text legible in both day and night themes.
         val isDarkGlass = true
         val temperatureUnit = remember { settings.getTemperatureUnit(context) }
+        val weatherIconProvider = remember(settings.iconProvider) {
+            ResourcesProviderFactory.getNewInstance(settings.iconProvider)
+        }
 
-        val favoriteLocations = validLocations.filter { it.formattedId in favorites }
-        val recentLocations = validLocations.filter { it.formattedId !in favorites }
-        val hasCurrentPosition = validLocations.any { it.isCurrentPosition }
+        val currentPositionLocation = validLocations.firstOrNull { it.isCurrentPosition }
+        val favoriteLocations = validLocations.filter {
+            !it.isCurrentPosition && it.formattedId in favorites
+        }
+        val recentLocations = validLocations.filter {
+            !it.isCurrentPosition && it.formattedId !in favorites
+        }
+        val hasCurrentPosition = currentPositionLocation != null
 
         val topPadding = WindowInsets.statusBars
             .asPaddingValues()
@@ -342,7 +367,7 @@ open class ManagementFragment : MainModuleFragment() {
                         .fillMaxWidth()
                         .padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = stringResource(R.string.locations),
@@ -350,7 +375,7 @@ open class ManagementFragment : MainModuleFragment() {
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Box {
                         IconButton(
@@ -362,7 +387,7 @@ open class ManagementFragment : MainModuleFragment() {
                                     config = capsuleConfig,
                                     isDark = isDarkGlass,
                                     surfaceName = "orte_menu",
-                                    useWeatherBackdrop = true,
+                                    useWeatherBackdrop = true
                                 )
                         ) {
                             Icon(
@@ -466,6 +491,33 @@ open class ManagementFragment : MainModuleFragment() {
                         ),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        currentPositionLocation?.let { location ->
+                            item(key = "current_location") {
+                                LocationGlassCard(
+                                    location = location,
+                                    isCurrentLocation = true,
+                                    isFavorite = location.formattedId in favorites,
+                                    currentLocationId = currentLocation?.location?.formattedId,
+                                    temperatureUnit = temperatureUnit,
+                                    context = context,
+                                    registry = registry,
+                                    config = cardConfig,
+                                    isDark = isDarkGlass,
+                                    weatherIconProvider = weatherIconProvider,
+                                    onSelect = {
+                                        viewModel.setLocation(location.formattedId)
+                                        activity.setManagementFragmentVisibility(false)
+                                    },
+                                    onToggleFavorite = {
+                                        val nowFavorite = !(location.formattedId in favorites)
+                                        settings.setLocationFavorite(location.formattedId, nowFavorite)
+                                        favorites = settings.favoriteLocationIds
+                                        viewModel.refreshSwipeIndicator()
+                                    },
+                                    onLongClick = { actionLocation = location }
+                                )
+                            }
+                        }
                         item(key = "favorites_header") {
                             LocationSectionHeader(
                                 title = stringResource(R.string.locations_favorites)
@@ -495,6 +547,7 @@ open class ManagementFragment : MainModuleFragment() {
                                     registry = registry,
                                     config = cardConfig,
                                     isDark = isDarkGlass,
+                                    weatherIconProvider = weatherIconProvider,
                                     onSelect = {
                                         viewModel.setLocation(location.formattedId)
                                         activity.setManagementFragmentVisibility(false)
@@ -531,6 +584,7 @@ open class ManagementFragment : MainModuleFragment() {
                                     registry = registry,
                                     config = cardConfig,
                                     isDark = isDarkGlass,
+                                    weatherIconProvider = weatherIconProvider,
                                     onSelect = {
                                         viewModel.setLocation(location.formattedId)
                                         activity.setManagementFragmentVisibility(false)
@@ -558,7 +612,7 @@ open class ManagementFragment : MainModuleFragment() {
                         .padding(
                             start = 16.dp,
                             end = 16.dp,
-                            bottom = bottomPadding + 96.dp
+                            bottom = bottomPadding + (navBarHeightDp + 32).dp
                         ),
                     onClick = { callback?.onSearchBarClicked() }
                 )
@@ -694,6 +748,7 @@ open class ManagementFragment : MainModuleFragment() {
         registry: org.breezyweather.ui.theme.glass.GlassBackdropRegistry,
         config: GlassStyleConfig,
         isDark: Boolean,
+        weatherIconProvider: ResourceProvider,
         onSelect: () -> Unit,
         onToggleFavorite: () -> Unit,
         onLongClick: () -> Unit,
@@ -734,20 +789,27 @@ open class ManagementFragment : MainModuleFragment() {
                     config = config,
                     isDark = isDark,
                     surfaceName = "orte_card_${location.formattedId}",
-                    useWeatherBackdrop = true,
+                    useWeatherBackdrop = true
                 )
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onSelect,
-                    onLongClick = onLongClick,
+                    onLongClick = onLongClick
                 )
-                .padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            LocationWeatherIcon(
+                weatherCode = location.weather?.current?.weatherCode,
+                isDaylight = location.isDaylight,
+                provider = weatherIconProvider,
+                contentDescription = weatherText
+            )
+            Spacer(modifier = Modifier.width(12.dp))
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.Center
             ) {
                 Text(
                     text = place,
@@ -756,7 +818,7 @@ open class ManagementFragment : MainModuleFragment() {
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(end = 8.dp),
+                    modifier = Modifier.padding(end = 8.dp)
                 )
                 Spacer(modifier = Modifier.height(1.dp))
                 Text(
@@ -764,7 +826,7 @@ open class ManagementFragment : MainModuleFragment() {
                     color = Color.White.copy(alpha = 0.8f),
                     fontSize = 12.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
@@ -772,33 +834,38 @@ open class ManagementFragment : MainModuleFragment() {
                     color = Color.White.copy(alpha = 0.9f),
                     fontSize = 13.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Column(
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.Center
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onToggleFavorite,
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (isFavorite) {
-                                Icons.Rounded.Star
-                            } else {
-                                Icons.Outlined.StarBorder
-                            },
-                            contentDescription = stringResource(
-                                if (isFavorite) R.string.locations_favorite_remove
-                                else R.string.locations_favorite_add
-                            ),
-                            tint = Color.White.copy(alpha = if (isFavorite) 1f else 0.75f),
-                            modifier = Modifier.size(20.dp)
-                        )
+                    if (!isCurrentLocation) {
+                        IconButton(
+                            onClick = onToggleFavorite,
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isFavorite) {
+                                    Icons.Rounded.Star
+                                } else {
+                                    Icons.Outlined.StarBorder
+                                },
+                                contentDescription = stringResource(
+                                    if (isFavorite) {
+                                        R.string.locations_favorite_remove
+                                    } else {
+                                        R.string.locations_favorite_add
+                                    }
+                                ),
+                                tint = Color.White.copy(alpha = if (isFavorite) 1f else 0.75f),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(2.dp))
                     }
-                    Spacer(modifier = Modifier.width(2.dp))
                     Row(verticalAlignment = Alignment.Top) {
                         Text(
                             text = temperatureText,
@@ -806,14 +873,14 @@ open class ManagementFragment : MainModuleFragment() {
                             fontSize = 40.sp,
                             fontWeight = FontWeight.Light,
                             lineHeight = 44.sp,
-                            maxLines = 1,
+                            maxLines = 1
                         )
                         Text(
                             text = "°",
                             color = Color.White,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Light,
-                            modifier = Modifier.padding(top = 2.dp),
+                            modifier = Modifier.padding(top = 2.dp)
                         )
                     }
                 }
@@ -822,9 +889,40 @@ open class ManagementFragment : MainModuleFragment() {
                         text = rangeText,
                         color = Color.White.copy(alpha = 0.9f),
                         fontSize = 11.sp,
-                        maxLines = 1,
+                        maxLines = 1
                     )
                 }
+            }
+        }
+    }
+
+    @Composable
+    private fun LocationWeatherIcon(
+        weatherCode: WeatherCode?,
+        isDaylight: Boolean,
+        provider: ResourceProvider,
+        contentDescription: String,
+    ) {
+        Box(
+            modifier = Modifier.size(44.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (weatherCode != null) {
+                val bitmap = remember(weatherCode, isDaylight, provider) {
+                    provider.getWeatherIcon(weatherCode, isDaylight).toBitmap().asImageBitmap()
+                }
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(42.dp)
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Outlined.Cloud,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.65f),
+                    modifier = Modifier.size(30.dp)
+                )
             }
         }
     }
@@ -847,7 +945,7 @@ open class ManagementFragment : MainModuleFragment() {
                     config = config,
                     isDark = isDark,
                     surfaceName = "orte_favorites_hint",
-                    useWeatherBackdrop = true,
+                    useWeatherBackdrop = true
                 )
                 .padding(horizontal = 18.dp, vertical = 16.dp)
         )
@@ -862,7 +960,7 @@ open class ManagementFragment : MainModuleFragment() {
         onClick: () -> Unit,
     ) {
         val interactionSource = remember { MutableInteractionSource() }
-        Box(
+        Row(
             modifier = modifier
                 .height(52.dp)
                 .liquidGlass(
@@ -870,20 +968,29 @@ open class ManagementFragment : MainModuleFragment() {
                     config = config,
                     isDark = isDark,
                     surfaceName = "orte_search",
-                    useWeatherBackdrop = true,
+                    useWeatherBackdrop = true
                 )
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
-                    onClick = onClick,
-                ),
-            contentAlignment = Alignment.Center,
+                    onClick = onClick
+                )
+                .padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Rounded.Search,
                 contentDescription = stringResource(R.string.action_search),
                 tint = Color.White.copy(alpha = 0.9f),
                 modifier = Modifier.size(22.dp)
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = stringResource(R.string.locations_search_placeholder),
+                color = Color.White.copy(alpha = 0.75f),
+                fontSize = 16.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

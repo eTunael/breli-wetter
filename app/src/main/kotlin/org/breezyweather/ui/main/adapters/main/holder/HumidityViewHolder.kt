@@ -18,9 +18,7 @@ package org.breezyweather.ui.main.adapters.main.holder
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import android.widget.ImageView
 import android.widget.TextView
-import androidx.appcompat.content.res.AppCompatResources
 import breezyweather.domain.location.model.Location
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
@@ -36,7 +34,6 @@ class HumidityViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
     LayoutInflater.from(parent.context).inflate(R.layout.container_main_humidity, parent, false)
 ) {
     private val humidityValueView: TextView = itemView.findViewById(R.id.humidity_value)
-    private val wavesBackgroundView: ImageView = itemView.findViewById(R.id.waves_background)
     private val dewPointValueView: TextView = itemView.findViewById(R.id.dew_point_value)
 
     override fun onBindView(
@@ -53,20 +50,6 @@ class HumidityViewHolder(parent: ViewGroup) : AbstractMainCardViewHolder(
             current.relativeHumidity?.let { relativeHumidity ->
                 humidityValueView.text = relativeHumidity.formatPercent(context, UnitWidth.NARROW)
 
-                if (relativeHumidity.inPercent in 0.0..100.0) {
-                    wavesBackgroundView.setImageDrawable(
-                        AppCompatResources.getDrawable(
-                            context,
-                            when (relativeHumidity.inPercent) {
-                                in 0.0..20.0 -> R.drawable.humidity_percent_7
-                                in 20.0..40.0 -> R.drawable.humidity_percent_30
-                                in 60.0..80.0 -> R.drawable.humidity_percent_75
-                                in 80.0..100.0 -> R.drawable.humidity_percent_90
-                                else -> R.drawable.humidity_percent_50
-                            }
-                        )
-                    )
-                }
                 talkBackBuilder.append(context.getString(R.string.colon_separator))
                 talkBackBuilder.append(humidityValueView.text)
             }

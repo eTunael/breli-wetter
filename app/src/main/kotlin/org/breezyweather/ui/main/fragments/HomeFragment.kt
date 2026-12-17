@@ -37,6 +37,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import breezyweather.domain.location.model.Location
+import com.google.android.material.card.MaterialCardView
 import kotlinx.coroutines.launch
 import org.breezyweather.R
 import org.breezyweather.common.activities.BreezyActivity
@@ -97,9 +98,12 @@ class HomeFragment : MainModuleFragment() {
 
         initModel()
 
-        // attach modern weather background.
+        // Attach the modern weather background directly as the root backdrop (child 0) so
+        // the glass capture only records the sky, not the cards drawn on top of it.
         weatherView = ModernWeatherBackgroundView(requireContext())
-        (binding.switchLayout.parent.parent.parent as CoordinatorLayout).addView(
+        binding.fragmentRoot.backdropRegistry =
+            (requireActivity() as MainActivity).glassBackdropRegistry
+        binding.fragmentRoot.addView(
             weatherView as View,
             0,
             CoordinatorLayout.LayoutParams(
@@ -107,8 +111,6 @@ class HomeFragment : MainModuleFragment() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
-        (binding.fragmentRoot as? org.breezyweather.ui.theme.glass.GlassCaptureCoordinatorLayout)?.backdropRegistry =
-            (requireActivity() as MainActivity).glassBackdropRegistry
 
         initView()
         setCallback(requireActivity() as Callback)
@@ -129,6 +131,9 @@ class HomeFragment : MainModuleFragment() {
         if (::viewModel.isInitialized) {
             viewModel.refreshSwipeIndicator()
         }
+        if (::binding.isInitialized) {
+            binding.fragmentRoot.requestGlassFrameRefresh()
+        }
     }
 
     override fun onPause() {
@@ -146,6 +151,12 @@ class HomeFragment : MainModuleFragment() {
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         weatherView.setDrawable(!hidden)
+        if (!hidden) {
+            if (isAdded && context != null) {
+                updatePreviewSubviews()
+            }
+            binding.fragmentRoot.requestGlassFrameRefresh()
+        }
         if (!hidden && ::viewModel.isInitialized) {
             viewModel.refreshSwipeIndicator()
         }
@@ -199,6 +210,15 @@ class HomeFragment : MainModuleFragment() {
         }
 
         binding.switchLayout.setOnSwitchListener(switchListener)
+        binding.switchLayout.swipeAreaFilter = { rawX, rawY ->
+            val location = IntArray(2)
+            binding.recyclerView.getLocationOnScreen(location)
+            val child = binding.recyclerView.findChildViewUnder(
+                rawX - location[0],
+                rawY - location[1]
+            )
+            child == null || child !is MaterialCardView
+        }
         binding.switchLayout.reset()
         binding.indicator.setSwitchView(binding.switchLayout)
         binding.indicator.setCurrentIndicatorColor(Color.WHITE)
@@ -256,7 +276,9 @@ class HomeFragment : MainModuleFragment() {
         }
         binding.recyclerView.doOnApplyWindowInsets { view, insets ->
             val density = requireContext().resources.displayMetrics.density
-            val extraBottomNavSpace = (96f * density).toInt()
+            val navBarHeightDp = SettingsManager.getInstance(requireContext()).navGlassHeightDp
+            // Bar height + outer vertical padding (20dp) + breathing room (12dp)
+            val extraBottomNavSpace = ((navBarHeightDp + 32f) * density).toInt()
             val extraTopSpace = (8f * density).toInt()
             view.updatePadding(
                 top = insets.top + extraTopSpace,
@@ -414,6 +436,9 @@ class HomeFragment : MainModuleFragment() {
             registry.isDarkGlass = !ThemeManager.isLightTheme(requireContext(), daylight)
             registry.fallbackBackgroundColor = middleColor
         }
+        if (::binding.isInitialized) {
+            binding.fragmentRoot.requestGlassFrameRefresh()
+        }
         binding.refreshLayout.setColorSchemeColors(topColor)
         binding.homeTopScrim.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
@@ -498,8 +523,15 @@ class HomeFragment : MainModuleFragment() {
         }
     }
 
+    fun requestGlassFrameRefresh() {
+        if (::binding.isInitialized) {
+            binding.fragmentRoot.requestGlassFrameRefresh()
+        }
+    }
+
     fun notifyGlassSettingsChanged() {
         if (!::binding.isInitialized) return
+        binding.recyclerView.requestApplyInsets()
         binding.recyclerView.invalidate()
         for (i in 0 until binding.recyclerView.childCount) {
             binding.recyclerView.getChildAt(i).invalidate()
